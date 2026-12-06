@@ -90,7 +90,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
   onSubtitleSelect,
   subtitleDelay = 0,
   onSubtitleDelayChange,
-  subtitlePosition = 84,
+  subtitlePosition = 90,
   onSubtitlePositionChange,
   onCustomSubtitleUpload,
   otherSubtitleContext,
@@ -562,20 +562,26 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     }
   };
 
-  // Ukuran subtitle mengikuti tinggi player (TV/fullscreen), dengan batas bawah rem untuk HP.
+  // Ukuran subtitle mengikuti tinggi player, dibatasi per perangkat (lihat subtitleFontCss).
   const [playerHeight, setPlayerHeight] = useState(0);
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setPlayerHeight(Math.round(entry.contentRect.height / 20) * 20));
+    const round = (h: number) => Math.round(h / 20) * 20;
+    setPlayerHeight(round(el.clientHeight));
+    const observer = new ResizeObserver(([entry]) => setPlayerHeight(round(entry.contentRect.height)));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  // Seperti Netflix: saat bar kontrol tampil, subtitle naik agar tidak tertimpa.
+  // Seperti Netflix: saat bar kontrol tampil, subtitle naik secukupnya agar tidak tertimpa (dihitung di effect).
   const [controlsShown, setControlsShown] = useState(false);
-  const cueLine = controlsShown ? Math.min(subtitlePosition, 66) : subtitlePosition;
-  const [subtitleRem, subtitleRatio] = { sm: [1.05, 0.04], md: [1.25, 0.05], lg: [1.45, 0.06], xl: [1.7, 0.07] }[subtitleFontSize] ?? [1.25, 0.05];
-  const subtitleFontCss = `max(${subtitleRem}rem, ${Math.round(playerHeight * subtitleRatio)}px)`;
+  // Jarak tonton beda per perangkat: TV jauh (besar), HP/laptop dekat (lebih kecil).
+  const device = typeof document === 'undefined' ? 'desktop'
+    : document.documentElement.dataset.inputMode === 'remote' ? 'tv'
+    : window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop';
+  const [ratio, minPx, maxPx] = { tv: [0.055, 24, 200], mobile: [0.05, 14, 26], desktop: [0.036, 15, 40] }[device] as [number, number, number];
+  const sizeScale = { sm: 0.8, md: 1, lg: 1.2, xl: 1.45 }[subtitleFontSize] ?? 1;
+  const subtitleFontCss = `${Math.round(Math.min(maxPx, Math.max(minPx, playerHeight * ratio)) * sizeScale)}px`;
 
   // Ref to preserve original VTTCue timing before delay offset
   const originalCueTimesRef = useRef<WeakMap<VTTCue, { start: number; end: number }>>(new WeakMap());
@@ -624,11 +630,11 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     styleEl.innerHTML = `
       video::cue {
         font-size: ${subtitleFontCss} !important;
-        line-height: 1.4 !important;
+        line-height: 1.25 !important;
         background-color: transparent !important;
         background: transparent !important;
         color: #ffffff !important;
-        font-weight: 700 !important;
+        font-weight: 600 !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
         text-shadow:
           -1.5px -1.5px 0 #000000,
@@ -646,6 +652,15 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
       }
     `;
 
+    // Saat kontrol tampil, tepi bawah subtitle cukup di atas bar kontrol; posisi yang sudah lebih tinggi tidak diubah.
+    // Diukur dari progress bar (anak pertama footer), bukan padding gradien transparan di atasnya.
+    const bar = containerRef.current?.querySelector<HTMLElement>('.player-footer > *');
+    const container = containerRef.current;
+    const footerTop = controlsShown && bar && container && container.clientHeight > 0
+      ? ((bar.getBoundingClientRect().top - container.getBoundingClientRect().top) / container.clientHeight) * 100 - 2
+      : 100;
+    const cueLine = Math.min(subtitlePosition, footerTop);
+
     // HLS tracks can precede React-owned tracks in video.textTracks.
     if (subtitles.length > 0) {
       const selectedTrack = activeSubtitleIndex == null
@@ -659,8 +674,9 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
             for (let c = 0; c < track.cues.length; c++) {
               const cue = track.cues[c] as VTTCue;
               if (cue) {
-                cue.line = cueLine;
                 cue.snapToLines = false;
+                cue.line = cueLine;
+                cue.lineAlign = 'end';
 
                 if (!originalCueTimesRef.current.has(cue)) {
                   originalCueTimesRef.current.set(cue, { start: cue.startTime, end: cue.endTime });
@@ -683,7 +699,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         styleElToRemove.remove();
       }
     };
-  }, [activeSubtitleIndex, subtitles, cueLine, subtitleFontCss, subtitleDelay, subtitleLoadCount, currentSrc]);
+  }, [activeSubtitleIndex, subtitles, controlsShown, subtitlePosition, playerHeight, subtitleFontCss, subtitleDelay, subtitleLoadCount, currentSrc]);
 
   // Expose video DOM element to the ref
   useEffect(() => {

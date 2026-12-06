@@ -406,10 +406,15 @@ body:has(.mobile-navigation) {
   .player-shell .player-quality-auto { display: inline; font-weight: 400; color: #d4d4d8; }
 }
 
-/* Layar lebar (fullscreen desktop/TV) atau dipakai dengan remote (TV sering melapor lebar 960 px): kontrol diperbesar. */
-@container player (min-width: 1280px) {
-  .player-shell :is(.player-header, .player-control-row, .player-time, .player-next-banner) { zoom: 125%; }
+/* Mouse (laptop/desktop): dilihat dari dekat, kontrol lebih ramping. HP dan TV tetap 44 px. */
+@media (pointer: fine) {
+  .player-shell .player-icon-button { min-width: 40px; min-height: 40px; padding: 6px; }
+  .player-shell .player-title-button { min-height: 40px; }
+  .player-shell .player-option { min-height: 40px; font-size: 13px; }
+  .player-shell .player-panel { font-size: 13px; }
 }
+
+/* Dipakai dengan remote (TV, ditonton jauh; sering melapor lebar 960 px): kontrol diperbesar. */
 [data-input-mode="remote"] .player-shell :is(.player-header, .player-control-row, .player-time, .player-next-banner) { zoom: 125%; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -107,7 +107,10 @@ function WatchContent() {
   });
 
   const [subtitleDelay, setSubtitleDelay] = useState(0);
-  const [subtitlePosition, setSubtitlePosition] = useState(84);
+  const [subtitlePosition, setSubtitlePosition] = useState(() => {
+    const saved = typeof window === 'undefined' ? NaN : Number(localStorage.getItem('nobarfilm_pref_sub_position'));
+    return saved >= 20 && saved <= 95 ? saved : 90;
+  });
   const [translatedSynopsis, setTranslatedSynopsis] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [showResumeToast, setShowResumeToast] = useState(true);
@@ -790,7 +793,7 @@ function WatchContent() {
             subtitleDelay={subtitleDelay}
             onSubtitleDelayChange={(delay: number) => setSubtitleDelay(delay)}
             subtitlePosition={subtitlePosition}
-            onSubtitlePositionChange={(pos: number) => setSubtitlePosition(pos)}
+            onSubtitlePositionChange={(pos: number) => { setSubtitlePosition(pos); localStorage.setItem('nobarfilm_pref_sub_position', String(pos)); }}
             onCustomSubtitleUpload={handleCustomSubtitleUpload}
             otherSubtitleContext={otherSubtitleContext}
             onOtherSubtitleSelect={handleOtherSubtitleSelect}
