@@ -145,6 +145,17 @@ export async function pushProgress(item: ContinueWatchingItem, completed: boolea
   }
 }
 
+/** Hapus semua baris satu judul (semua episode), kalau tidak sinkron berikutnya memunculkannya lagi. */
+export async function deleteRemote(subjectId: string): Promise<void> {
+  try {
+    const supabase = await signedInClient();
+    if (!supabase) return;
+    await supabase.from('watch_progress').delete().eq('subject_id', subjectId);
+  } catch {
+    // Gagal hapus di server: hanya lokal yang terhapus.
+  }
+}
+
 const lastPullAt = new Map<string, number>();
 
 /**

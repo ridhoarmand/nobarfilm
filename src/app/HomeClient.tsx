@@ -94,9 +94,11 @@ export function HomeClient() {
     }
   }
 
-  const contentSections = homeData?.operatingList?.filter(
+  const isFreeSection = (title?: string) => /gratis/i.test(title || '');
+  // "Gratis Sekarang" dari upstream ditaruh paling bawah; urutan baris lain tetap.
+  const contentSections = (homeData?.operatingList?.filter(
     (section) => section.type !== 'BANNER' && Array.isArray(section.subjects) && section.subjects.length > 0,
-  ) || [];
+  ) || []).sort((a, b) => Number(isFreeSection(a.title)) - Number(isFreeSection(b.title)));
 
   return (
     <>

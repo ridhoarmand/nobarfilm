@@ -5,6 +5,7 @@ import { ContinueWatchingItem } from '@/types/watch-history';
 import { Play, X } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { deleteRemote, pushProgress } from '@/lib/watchSync';
 
 interface ContinueWatchingCardProps {
   item: ContinueWatchingItem;
@@ -58,6 +59,7 @@ export function ContinueWatchingCard({ item, onRemove }: ContinueWatchingCardPro
             localStorage.setItem('nobarfilm_watch_history', JSON.stringify(items));
             window.dispatchEvent(new CustomEvent('nobarfilm_watch_history_updated'));
             window.dispatchEvent(new Event('storage'));
+            void deleteRemote(item.subject_id);
             // Tombol X mudah tersentuh saat menggeser baris: beri kesempatan membatalkan.
             toast((t) => (
               <span className="flex items-center gap-3">
@@ -67,6 +69,7 @@ export function ContinueWatchingCard({ item, onRemove }: ContinueWatchingCardPro
                   className="min-h-11 rounded-lg px-3 font-semibold text-red-400 hover:bg-white/10"
                   onClick={() => {
                     localStorage.setItem('nobarfilm_watch_history', historyJson);
+                    void pushProgress(item, false);
                     window.dispatchEvent(new CustomEvent('nobarfilm_watch_history_updated'));
                     toast.dismiss(t.id);
                   }}
