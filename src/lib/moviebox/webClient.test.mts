@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 // Hosts come from env at module load — set BEFORE importing the module.
 process.env.MOVIEBOX_WEB_BFF_HOSTS = 'https://a.test,https://b.test';
 delete process.env.MOVIEBOX_WEB_REFERER_ORIGIN;
+delete process.env.MOVIEBOX_CATALOG_REFERER;
 
 const { h5Fetch } = await import('./webClient');
 const { WEB_BFF_HOSTS, WEB_REFERER_ORIGIN, H5_PATH_PREFIX, H5_SEARCH_REFERER, WEB_CLIENT_UA } = await import('./config');
@@ -84,7 +85,7 @@ test('h5Fetch referer option overrides the default', async () => {
   await h5Fetch('/subject/search', { method: 'POST', body: { keyword: 'x' }, referer: H5_SEARCH_REFERER });
 
   const headers = new Headers(calls[0].init.headers);
-  assert.equal(headers.get('referer'), 'https://h5.aoneroom.com/');
+  assert.equal(headers.get('referer'), 'https://movieboxhd.net/');
   assert.equal(headers.get('content-type'), 'application/json');
 });
 
@@ -110,5 +111,20 @@ test('config exports keep the existing web BFF values and expose the new H5 conf
   assert.deepEqual(WEB_BFF_HOSTS, ['https://a.test', 'https://b.test']);
   assert.equal(WEB_REFERER_ORIGIN, 'https://officialmoviebox.com');
   assert.equal(H5_PATH_PREFIX, '/wefeed-h5api-bff');
-  assert.equal(H5_SEARCH_REFERER, 'https://h5.aoneroom.com/');
+  assert.equal(H5_SEARCH_REFERER, 'https://movieboxhd.net/');
+});
+
+test('guestAuth fetches an anonymous token from x-user once and sends it as Bearer', async () => {
+  const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 90 * 86400 })).toString('base64url');
+  const token = `h.${payload}.s`;
+  responder = (url) => url.pathname.endsWith('/country-code')
+    ? new Response('{"code":0}', { status: 200, headers: { 'x-user': JSON.stringify({ token }) } })
+    : jsonResponse({ code: 0 });
+
+  await h5Fetch('/subject/search', { method: 'POST', body: { keyword: 'x' }, guestAuth: true });
+  await h5Fetch('/subject/search', { method: 'POST', body: { keyword: 'y' }, guestAuth: true });
+
+  assert.deepEqual(calls.map((c) => new URL(c.url).pathname.split('/').pop()), ['country-code', 'search', 'search']);
+  assert.equal(new Headers(calls[1].init.headers).get('authorization'), `Bearer ${token}`);
+  assert.equal(new Headers(calls[2].init.headers).get('authorization'), `Bearer ${token}`);
 });

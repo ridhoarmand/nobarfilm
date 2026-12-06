@@ -18,7 +18,11 @@ export const WEB_REFERER_ORIGIN = process.env.MOVIEBOX_WEB_REFERER_ORIGIN || 'ht
 // Probe-verified (.omo/evidence/host-referer-matrix.md): the prefix is mandatory on EVERY
 // host (missing prefix = 404) and subject/search requires the h5 referer.
 export const H5_PATH_PREFIX = '/wefeed-h5api-bff';
-export const H5_SEARCH_REFERER = 'https://h5.aoneroom.com/';
+// Katalog per referer: h5.aoneroom.com/officialmoviebox menyembunyikan sebagian judul (mis. Insidious:
+// The Last Key → detail 404). movieboxhd.net (frontend resmi yang sama) melihat katalog penuh; untuk
+// subject/search referer ini mewajibkan token tamu anonim (lihat webClient). Stream/CDN tetap officialmoviebox.
+export const H5_CATALOG_REFERER = process.env.MOVIEBOX_CATALOG_REFERER || 'https://movieboxhd.net/';
+export const H5_SEARCH_REFERER = H5_CATALOG_REFERER;
 
 // Video proxy routing is host-agnostic: /api/proxy/video rewrites and proxies ANY
 // https stream URL from H5 play responses (any host), so future provider host

@@ -32,11 +32,13 @@ test('keeps regular titles', () => {
   assert.equal(isAdultContent({ title: 'Squid Game S2', genre: 'Tindakan,Kejahatan,Drama', imdbRatingCount: 0 }), false);
 });
 
-test('hides Hindi dubs from lists but keeps the original and Indonesian versions', () => {
+test('hides Hindi dubs and Nigerian titles from lists but keeps the original and Indonesian versions', () => {
   const item = (title: string) => ({ subjectId: '1', subjectType: 1, title, genre: 'Kengerian', hasResource: true }) as any;
   assert.equal(isListable(item('Insidious [Hindi]')), false);
   assert.equal(isListable(item('Insidious: Chapter 2 (Hindi)')), false);
   assert.equal(isListable(item('Insidious')), true);
   assert.equal(isListable(item('Insidious: The Red Door [Indonesian]')), true);
   assert.equal(isListable(item('Hindi Medium')), true);
+  assert.equal(isListable({ ...item('Heart of Ulimma'), countryName: 'Nigeria' }), false);
+  assert.equal(isListable({ ...item('Insidious: Out of the Further'), countryName: 'Australia' }), true);
 });

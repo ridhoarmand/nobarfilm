@@ -16,6 +16,23 @@ export interface H5FetchOptions {
   method?: 'GET' | 'POST';
   body?: unknown;
   referer?: string;
+  /** Kirim token tamu anonim (Bearer); diambil otomatis bila belum ada. */
+  guestAuth?: boolean;
+}
+
+// Token tamu anonim dari header x-user (tiap respons BFF membawanya). Bukan login; berlaku ~90 hari.
+let guestToken: { value: string; exp: number } | null = null;
+
+function rememberGuestToken(res: Response) {
+  if (guestToken && guestToken.exp - Date.now() > 86_400_000) return;
+  try {
+    const value = JSON.parse(res.headers.get('x-user') || '{}').token;
+    if (typeof value !== 'string') return;
+    const exp = Number(JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString()).exp) * 1000;
+    if (exp > Date.now()) guestToken = { value, exp };
+  } catch {
+    // Header tidak ada/rusak: coba lagi di respons berikutnya.
+  }
 }
 
 function buildUrl(host: string, path: string, query?: Record<string, string>): URL {
@@ -30,7 +47,7 @@ function buildUrl(host: string, path: string, query?: Record<string, string>): U
   return url;
 }
 
-function buildHeaders(referer: string): HeadersInit {
+function buildHeaders(referer: string): Record<string, string> {
   return {
     accept: 'application/json',
     'user-agent': WEB_CLIENT_UA,
@@ -49,7 +66,11 @@ function buildHeaders(referer: string): HeadersInit {
 export async function h5Fetch(path: string, opts: H5FetchOptions = {}): Promise<unknown> {
   const method = opts.method ?? 'GET';
   const referer = opts.referer ?? `${WEB_REFERER_ORIGIN}/`;
-  const headers = buildHeaders(referer);
+  if (opts.guestAuth && (!guestToken || guestToken.exp <= Date.now())) {
+    await h5Fetch('/country-code', { referer }).catch(() => {});
+  }
+  const headers: Record<string, string> = { ...buildHeaders(referer) };
+  if (opts.guestAuth && guestToken) headers.authorization = `Bearer ${guestToken.value}`;
 
   const attempts: string[] = [];
   for (const host of WEB_BFF_HOSTS) {
@@ -64,7 +85,10 @@ export async function h5Fetch(path: string, opts: H5FetchOptions = {}): Promise<
         cache: 'no-store',
         signal: AbortSignal.timeout(15000),
       });
+      rememberGuestToken(res);
       if (!res.ok) {
+        // 400 "invalid token": buang token agar panggilan berikutnya mengambil yang baru.
+        if (res.status === 400 && opts.guestAuth) guestToken = null;
         attempts.push(`${host}: HTTP ${res.status}`);
         continue;
       }

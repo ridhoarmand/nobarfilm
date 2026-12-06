@@ -19,6 +19,7 @@ import {
   WEB_REFERER_ORIGIN,
   H5_PATH_PREFIX,
   H5_SEARCH_REFERER,
+  H5_CATALOG_REFERER,
   PLACEHOLDER_PATH_MARKERS,
   MIN_REAL_DURATION_SECONDS,
 } from './config';
@@ -96,6 +97,7 @@ async function h5SearchResponse(keyword: string, page: number, perPage: number):
     method: 'POST',
     body: { keyword, page, perPage },
     referer: H5_SEARCH_REFERER,
+    guestAuth: true,
   });
   if (json?.code !== 0) {
     throw new Error(`H5 search error: ${json?.message || 'unknown error'}`);
@@ -400,7 +402,7 @@ export const movieBoxService = {
     if (cached) return cached;
 
     console.log(`[MovieBox SDK] Fetching H5 detail for ${subjectId}`);
-    const json: any = await h5Fetch('/detail', { query: { subjectId } });
+    const json: any = await h5Fetch('/detail', { query: { subjectId }, referer: H5_CATALOG_REFERER });
     if (json?.code !== 0 || !json?.data?.subject?.subjectId) {
       throw new Error(`Judul dengan id ${subjectId} tidak ada di katalog web (${json?.message || 'tanpa pesan'}).`);
     }

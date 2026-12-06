@@ -73,7 +73,10 @@ const HIDDEN_DUB_REGEX = /[[(]hindi[\])]/i;
 
 /** Judul yang boleh tampil di daftar (beranda, cari, peringkat). */
 export function isListable(item: Subject): boolean {
-  return isAllowedSubjectType(item.subjectType) && !isAdultContent(item) && item.hasResource !== false && !HIDDEN_DUB_REGEX.test(item.title || '');
+  return isAllowedSubjectType(item.subjectType) && !isAdultContent(item) && item.hasResource !== false &&
+    !HIDDEN_DUB_REGEX.test(item.title || '') &&
+    // Nollywood (unggahan ulang YouTube) tidak ditonton; katalog penuh berisi ratusan.
+    !/^nigeria$/i.test((item.countryName || '').trim());
 }
 
 export function filterSubjects(subjects: Subject[] | undefined): Subject[] {
