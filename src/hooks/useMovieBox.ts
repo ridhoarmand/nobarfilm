@@ -70,6 +70,18 @@ export function useMovieBoxSearch(query: string, page: number = 1, options?: Omi
   });
 }
 
+/** Pencarian per halaman untuk tombol "Muat lebih banyak" di halaman Cari. */
+export function useInfiniteMovieBoxSearch(query: string) {
+  return useInfiniteQuery<SearchResponse, ApiError>({
+    queryKey: ['moviebox', 'search-infinite', query],
+    queryFn: ({ pageParam }) => fetchJson<SearchResponse>(`${API_BASE}/search?query=${encodeURIComponent(query)}&page=${pageParam}`),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => (lastPage.pager?.hasMore && lastPage.pager?.nextPage ? parseInt(lastPage.pager.nextPage, 10) : undefined),
+    enabled: query.length > 0,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 /**
  * Hook to fetch movie/series details
  */

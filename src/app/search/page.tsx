@@ -1,11 +1,11 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Search, Film, AlertCircle, TrendingUp } from 'lucide-react';
-import { useMovieBoxSearch, useMovieBoxTrending } from '@/hooks/useMovieBox';
+import { useInfiniteMovieBoxSearch, useMovieBoxTrending } from '@/hooks/useMovieBox';
 import { UnifiedMediaCard } from '@/components/cards/UnifiedMediaCard';
 import { UnifiedMediaCardSkeleton } from '@/components/cards/UnifiedMediaCardSkeleton';
 
@@ -50,7 +50,20 @@ function MovieSearchContent() {
     setRecentSearches([]);
   };
 
-  const { data, isLoading, isError, error, refetch } = useMovieBoxSearch(query, 1);
+  const { data: pages, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteMovieBoxSearch(query);
+  // Halaman upstream bisa mengulang judul yang sama: tampilkan sekali saja.
+  const data = useMemo(() => {
+    if (!pages) return undefined;
+    const seen = new Set<string>();
+    const items = pages.pages.flatMap((page) => page.items).filter((item) => {
+      const key = item.title.toLowerCase().trim();
+      if (seen.has(item.subjectId) || seen.has(key)) return false;
+      seen.add(item.subjectId);
+      seen.add(key);
+      return true;
+    });
+    return { items };
+  }, [pages]);
   const { data: trendingData, isLoading: isLoadingTrending } = useMovieBoxTrending(1);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -217,6 +230,18 @@ function MovieSearchContent() {
                       />
                     ))}
                   </div>
+                  {hasNextPage && (
+                    <div className="mt-8 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => fetchNextPage()}
+                        disabled={isFetchingNextPage}
+                        className="min-h-12 rounded-lg bg-zinc-800 px-6 py-3 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-60"
+                      >
+                        {isFetchingNextPage ? 'Memuat…' : 'Muat lebih banyak'}
+                      </button>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="space-y-12">

@@ -22,7 +22,7 @@ import {
   PLACEHOLDER_PATH_MARKERS,
   MIN_REAL_DURATION_SECONDS,
 } from './config';
-import { normalizeSubject, filterSubjects, isAdultContent, normalizeCover } from './normalizers';
+import { normalizeSubject, filterSubjects, isAdultContent, isListable, normalizeCover } from './normalizers';
 import { h5Fetch } from './webClient';
 import { isLandscapeArtwork } from '../heroArtwork';
 
@@ -77,9 +77,7 @@ function toSubjects(raw: any): Subject[] {
   const seenTitles = new Set<string>();
   const seenIds = new Set<string>();
   const out: Subject[] = [];
-  for (const sub of raw.map((s: any) => normalizeSubject(s)).filter(
-    (s: Subject) => ALLOWED_SUBJECT_TYPES.has(s.subjectType) && !isAdultContent(s) && s.hasResource !== false,
-  )) {
+  for (const sub of raw.map((s: any) => normalizeSubject(s)).filter(isListable)) {
     // H5 search returns per-season/per-dub rows: S1/S2/S3 share one subjectId AND the
     // same show can appear under a second catalog id. Dedup by title, then by id.
     const t = sub.title.toLowerCase().replace(/\s+/g, ' ').trim();

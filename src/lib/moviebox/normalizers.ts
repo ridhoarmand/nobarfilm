@@ -68,11 +68,17 @@ export function isAllowedSubjectType(subjectType?: number): boolean {
   return typeof subjectType === 'number' && ALLOWED_SUBJECT_TYPES.has(subjectType);
 }
 
+// Versi dub Hindi ("Insidious [Hindi]") tidak ditonton; versi asli/Indonesian tetap tampil.
+const HIDDEN_DUB_REGEX = /[[(]hindi[\])]/i;
+
+/** Judul yang boleh tampil di daftar (beranda, cari, peringkat). */
+export function isListable(item: Subject): boolean {
+  return isAllowedSubjectType(item.subjectType) && !isAdultContent(item) && item.hasResource !== false && !HIDDEN_DUB_REGEX.test(item.title || '');
+}
+
 export function filterSubjects(subjects: Subject[] | undefined): Subject[] {
   if (!Array.isArray(subjects)) return [];
-  return subjects.filter(
-    (item) => isAllowedSubjectType(item.subjectType) && !isAdultContent(item) && item.hasResource !== false
-  );
+  return subjects.filter(isListable);
 }
 
 export function normalizeCover(url?: string, targetWidth: number = 300) {
