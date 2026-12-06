@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { ContinueWatchingItem } from '@/types/watch-history';
-import { pushProgress, syncFromRemote } from '@/lib/watchSync';
+import { advance, fromEntry, pushProgress, syncFromRemote, toEntry } from '@/lib/watchSync';
 
 interface UseMovieBoxWatchHistoryParams {
   subjectId: string;
@@ -86,9 +86,13 @@ export function useMovieBoxWatchHistory(params: UseMovieBoxWatchHistoryParams) {
         last_watched_at: new Date().toISOString(),
       };
 
-      // Only save if not completed (completed items are removed from continue watching list)
       if (!isCompleted) {
         items.push(newItem);
+      } else {
+        // Sama dengan aplikasi (advance): episode serial selesai → episode berikutnya dari awal; film/episode terakhir hilang.
+        const entry = toEntry(newItem);
+        const next = advance({ ...entry, positionMs: entry.durationMs });
+        if (next) items.push(fromEntry(next));
       }
 
       // Limit to 15 items
