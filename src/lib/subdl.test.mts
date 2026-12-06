@@ -127,17 +127,20 @@ test('title ambiguity is preserved and query punctuation reaches the provider', 
   assert.equal(calls[0].url.searchParams.get('limit'), '10');
 });
 
-test('movie candidates and results use exact provider IDs, Indonesian only, and private UUID tickets', async () => {
+test('movie results: one per Indonesian SRT/VTT file, year-in-season ignored, private UUID tickets', async () => {
   const base = structuredClone(duneRow);
   const foreign = { ...structuredClone(base), language: 'EN', lang: 'English' };
   foreign.unpack_files[0].language = 'EN';
   const ass = structuredClone(base); ass.unpack_files[0].format = 'ass';
   const pack = { ...structuredClone(base), full_season: true };
   const multi = structuredClone(base); multi.unpack_files.push({ ...multi.unpack_files[0], file_n_id: 'second' });
+  const yearAsSeason = { ...structuredClone(base), season: 2010, subtitlePage: '/s/info/YearSeason' };
   responder = url => url.pathname.endsWith('/movies/search') ? json({ results: titles }) :
-    json({ status: true, results: [], subtitles: [base, foreign, ass, pack, multi] });
-  const result = await ticket();
-  assert.equal(result.id, '45nV3KSXyv:NROSXU9D0p');
+    json({ status: true, results: [], subtitles: [base, foreign, ass, pack, multi, yearAsSeason] });
+  await searchSubdlTitles('Inception', 'movie');
+  const results = await searchSubdlSubtitles('sd2922', 'movie');
+  assert.deepEqual(results.map(row => row.id), ['45nV3KSXyv:NROSXU9D0p', '45nV3KSXyv:second', 'YearSeason:NROSXU9D0p']);
+  const result = results[0];
   assert.equal(result.language, 'id');
   assert.match(result.token, /^[0-9a-f-]{36}$/i);
   assert.deepEqual(Object.keys(result).sort(), ['id', 'language', 'release', 'token']);
@@ -148,10 +151,10 @@ test('movie candidates and results use exact provider IDs, Indonesian only, and 
   assert.equal(url.searchParams.get('type'), 'movie');
 });
 
-test('TV excludes wrong episode, season packs, from-pack files, and wrong file language', async () => {
+test('TV keeps only the requested episode file (season packs included) in Indonesian', async () => {
   const wrongEpisode = structuredClone(episodeRow); wrongEpisode.unpack_files[0].episode = 2;
   const wrongSeason = structuredClone(episodeRow); wrongSeason.season = 2;
-  const fullSeason = { ...structuredClone(episodeRow), full_season: true, episode: null };
+  const fullSeason = { ...structuredClone(episodeRow), full_season: true, episode: null, subtitlePage: '/s/info/SeasonPack' };
   const fromPack = structuredClone(episodeRow);
   Object.assign(fromPack.unpack_files[0], { from_pack: true });
   const foreign = structuredClone(episodeRow); foreign.unpack_files[0].language = 'EN';
@@ -160,7 +163,7 @@ test('TV excludes wrong episode, season packs, from-pack files, and wrong file l
     json({ status: true, results: [], subtitles: [episodeRow, wrongEpisode, wrongSeason, fullSeason, fromPack, foreign] });
   await searchSubdlTitles('Breaking Bad', 'tv');
   const result = await searchSubdlSubtitles('sd1300044', 'tv', 1, 1);
-  assert.deepEqual(result.map(row => row.id), ['BmB5OrEjpi:4h1k4N532J']);
+  assert.deepEqual(result.map(row => row.id), ['BmB5OrEjpi:4h1k4N532J', 'SeasonPack:4h1k4N532J']);
   assert.equal(calls[1].url.searchParams.get('season'), '1');
   assert.equal(calls[1].url.searchParams.get('episode'), '1');
 });
@@ -178,7 +181,7 @@ test('unknown and expired candidates/tokens never call the provider', async () =
   assert.equal(calls.length, before);
 });
 
-test('download uses parent nId and concurrent tickets share one file fetch and cached bytes', async () => {
+test('download fetches the single file by archive and file id; concurrent tickets share one file fetch and cached bytes', async () => {
   const first = await ticket();
   const [second] = await searchSubdlSubtitles('sd2922', 'movie');
   assert.notEqual(first.token, second.token);
@@ -188,8 +191,8 @@ test('download uses parent nId and concurrent tickets share one file fetch and c
   assert.equal(a.text, srt);
   assert.equal(a.label, `Indonesia · SubDL · ${duneRow.unpack_files[0].release_name}`);
   assert.equal(calls.length, before + 1);
-  assert.equal(calls.at(-1)!.url.pathname, '/api/v2/subtitles/45nV3KSXyv/download');
-  assert.equal(calls.at(-1)!.url.searchParams.get('format'), 'file');
+  assert.equal(calls.at(-1)!.url.href, 'https://dl.subdl.com/subtitle/45nV3KSXyv/NROSXU9D0p');
+  assert.equal(new Headers(calls.at(-1)!.init.headers).get('Authorization'), 'Bearer test-key-not-a-real-secret');
   await downloadSubdlSubtitle(second.token);
   assert.equal(calls.length, before + 1);
 });
@@ -208,7 +211,7 @@ for (const location of ['http://127.0.0.1/file', 'https://localhost/file', 'http
 test('allowed CDN redirects strip provider authorization and resolve relative locations', async () => {
   const result = await ticket();
   responder = url => {
-    if (url.hostname === 'api.subdl.com') return new Response(null, { status: 302, headers: { Location: 'https://dl.subdl.com/start' } });
+    if (url.pathname.startsWith('/subtitle/')) return new Response(null, { status: 302, headers: { Location: 'https://dl.subdl.com/start' } });
     if (url.pathname === '/start') return new Response(null, { status: 302, headers: { Location: '/file.srt' } });
     return new Response(srt);
   };

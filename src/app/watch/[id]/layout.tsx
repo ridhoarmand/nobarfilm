@@ -3,15 +3,10 @@ import { movieBoxService } from '@/lib/moviebox';
 
 export async function generateMetadata({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ se?: string; ep?: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const sParams = (await searchParams) || {};
-  const se = sParams.se;
-  const ep = sParams.ep;
 
   if (!id || id.includes('.') || id === 'favicon.ico') {
     return {
@@ -20,18 +15,13 @@ export async function generateMetadata({
     };
   }
 
-  const seasonNum = parseInt(se || '0', 10);
-  const episodeNum = parseInt(ep || '0', 10);
-
   try {
     const detail = await movieBoxService.getDetail(id);
     if (detail && detail.subject) {
       const sub = detail.subject;
-      const isSeries = sub.subjectType === 2 || seasonNum > 0 || episodeNum > 0;
-      const epLabel = isSeries ? ` (S${seasonNum || 1} Ep${episodeNum || 1})` : '';
-
-      const title = `Putar ${sub.title}${epLabel} Subtitle Indonesia | NobarFilm`;
-      const desc = `Putar langsung ${sub.title}${epLabel} subtitle indonesia gratis dengan kualitas HD tanpa iklan di NobarFilm.`;
+      // Layout tidak menerima searchParams: label episode diatur di halaman (klien).
+      const title = `Putar ${sub.title} Subtitle Indonesia | NobarFilm`;
+      const desc = `Putar langsung ${sub.title} subtitle indonesia gratis dengan kualitas HD tanpa iklan di NobarFilm.`;
 
       const rawCover = sub.coverHorizontalUrl || sub.cover?.url || '/nobarfilm.jpg';
       let imageUrl = rawCover;

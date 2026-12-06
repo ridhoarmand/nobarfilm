@@ -136,7 +136,8 @@ export function useMovieBoxPlayerMetadata(subjectId: string, season?: number, ep
 
 // Cache key generator for stream URLs
 const getStreamCacheKey = (subjectId: string, season?: number, episode?: number) => `nobar-stream-${subjectId}-${season ?? 'na'}-${episode ?? 'na'}`;
-const STREAM_CACHE_VERSION = 2;
+// Naikkan saat bentuk data berubah (3: caption dari stream ≤1080p, semua bahasa).
+const STREAM_CACHE_VERSION = 3;
 
 export interface StreamDownloadItem {
   resolution: number;

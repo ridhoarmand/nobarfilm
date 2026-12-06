@@ -47,7 +47,12 @@ export function QualityPopover({
           }}
           className="player-option w-full min-h-11 px-3 text-left flex items-center justify-between gap-2"
         >
-          <span>{activeHlsHeight ? `Otomatis · ${activeHlsHeight}p` : 'Otomatis'}</span>
+          <span className="flex flex-col">
+            <span>Otomatis</span>
+            <span className="text-xs text-zinc-400">
+              {activeIndex === -1 && activeHlsHeight ? `Sedang diputar ${activeHlsHeight}p · ` : ''}menyesuaikan koneksi
+            </span>
+          </span>
           {activeIndex === -1 && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
         </button>
 
@@ -66,7 +71,7 @@ export function QualityPopover({
                 className="player-option w-full min-h-11 px-3 text-left flex items-center justify-between gap-2"
               >
                 <span>
-                  {item}p {item >= 720 ? '(HD)' : ''}
+                  {item}p{item >= 2160 ? ' 4K' : item >= 1080 ? ' Full HD' : item >= 720 ? ' HD' : ''}
                 </span>
                 {isSelected && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
               </button>

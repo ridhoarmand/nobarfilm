@@ -14,6 +14,15 @@ declare global {
   }
 }
 
+const STANDARD_HEIGHTS = [240, 360, 480, 720, 1080, 1440, 2160];
+
+/** 1920×800 (sinemaskop) tetap disebut 1080p: tinggi diukur dari lebar 16:9, lalu dibulatkan ke tangga standar. */
+function qualityLabelHeight(width: number, height: number): number | null {
+  if (!width || !height) return null;
+  const h = Math.max(height, Math.round((width * 9) / 16));
+  return STANDARD_HEIGHTS.reduce((best, cur) => (Math.abs(cur - h) < Math.abs(best - h) ? cur : best));
+}
+
 interface MoviePlayerProps {
   mediaId: string;
   src: string;
@@ -425,12 +434,6 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         setSubtitleLoadCount((count) => count + 1);
       });
 
-
-      hls.on(Hls.Events.LEVEL_SWITCHED, (_event: any, data: any) => {
-        if (data?.level !== undefined && hls?.levels?.[data.level]) {
-          setActiveHlsHeight(hls.levels[data.level].height || null);
-        }
-      });
 
       hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
         if (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
@@ -846,6 +849,10 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     handleBrightnessChange(1.0);
   }, [handleBrightnessChange]);
 
+  // Sekali per episode: kalau pengguna keluar dari layar penuh, jangan dipaksa lagi.
+  const autoFullscreenDoneRef = useRef(false);
+  useEffect(() => { autoFullscreenDoneRef.current = false; }, [currentSrc]);
+
   const toggleFullscreen = () => {
     const container = containerRef.current;
     const video = videoRef.current;
@@ -924,6 +931,14 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
   return (
     <div
       ref={containerRef}
+      // HP tegak: sentuhan pertama di player langsung layar penuh landscape (seperti aplikasi streaming).
+      // Browser hanya mengizinkan layar penuh dari gestur pengguna, jadi tidak bisa saat video mulai sendiri.
+      onPointerUpCapture={(e) => {
+        if (autoFullscreenDoneRef.current || e.pointerType !== 'touch' || checkIsFullscreen()) return;
+        if (!window.matchMedia('(orientation: portrait)').matches) return;
+        autoFullscreenDoneRef.current = true;
+        toggleFullscreen();
+      }}
       data-player-shortcuts
       className="player-shell relative w-full h-full min-w-0 bg-black group/player flex items-center justify-center [&_button]:min-h-11 [&_button]:min-w-11"
     >
@@ -946,6 +961,8 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
           localStorage.setItem('nobarfilm_pref_volume', String(video.volume));
           localStorage.setItem('nobarfilm_pref_muted', String(muted));
         }}
+        // Resolusi yang benar-benar diputar (HLS maupun MP4), untuk label "Otomatis · 720p".
+        onResize={(e) => setActiveHlsHeight(qualityLabelHeight(e.currentTarget.videoWidth, e.currentTarget.videoHeight))}
         onPlay={() => {
           if (waitingDebounceTimerRef.current) {
             clearTimeout(waitingDebounceTimerRef.current);

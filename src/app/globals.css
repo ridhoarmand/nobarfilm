@@ -273,7 +273,7 @@ body:has(.mobile-navigation) {
 .player-shell .player-skip,
 .player-shell .player-volume,
 .player-shell .player-audio-label,
-.player-shell .player-quality-summary {
+.player-shell .player-quality-auto {
   display: none;
 }
 
@@ -284,9 +284,12 @@ body:has(.mobile-navigation) {
   cursor: pointer;
 }
 
-.player-shell .player-quality-summary {
-  color: #d4d4d8;
-  font-size: 12px;
+.player-shell .player-quality-button {
+  padding-inline: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .player-shell .player-next-banner {
@@ -400,7 +403,7 @@ body:has(.mobile-navigation) {
 }
 
 @container player (min-width: 1024px) {
-  .player-shell .player-quality-summary { display: inline; }
+  .player-shell .player-quality-auto { display: inline; font-weight: 400; color: #d4d4d8; }
 }
 
 /* Layar lebar (fullscreen desktop/TV) atau dipakai dengan remote (TV sering melapor lebar 960 px): kontrol diperbesar. */

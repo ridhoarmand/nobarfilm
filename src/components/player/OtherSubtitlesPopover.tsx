@@ -23,6 +23,7 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
   const [busy, setBusy] = useState<'search' | 'download' | null>(null);
   const [error, setError] = useState<ErrorState>(null);
   const [retryResult, setRetryResult] = useState<OtherSubtitleResult | null>(null);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const sequenceRef = useRef(0);
   const lastQueryRef = useRef(context.title);
@@ -101,8 +102,13 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
           const candidates = data.titles;
           setTitles(candidates);
 
-          if (candidates.length === 1) {
-            const singleTitle = candidates[0];
+          // Lewati langkah pilih judul bila hanya satu, atau ada yang nama dan tahunnya cocok.
+          const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const exact = candidates.filter((item) => normalize(item.title) === normalize(trimmedQuery) &&
+            (!context.year || !item.year || Math.abs(item.year - context.year) <= 1));
+          const autoPick = candidates.length === 1 ? candidates[0] : exact.length === 1 ? exact[0] : null;
+          if (autoPick) {
+            const singleTitle = autoPick;
             setSelectedTitle(singleTitle);
             const subParams = new URLSearchParams({ type: context.type, titleId: singleTitle.id });
             if (context.type === 'tv') {
@@ -128,7 +134,7 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
         }
       }
     },
-    [context.title, context.type, context.season, context.episode, cancelRequest, showError]
+    [context.title, context.type, context.year, context.season, context.episode, cancelRequest, showError]
   );
 
   const applySubtitle = useCallback(
@@ -138,6 +144,7 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
       const controller = new AbortController();
       controllerRef.current = controller;
       setBusy('download');
+      setApplyingId(result.id);
       setError(null);
       setRetryResult(result);
       try {
@@ -148,7 +155,10 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
           showError(cause, 'Subtitle tidak dapat diambil. Coba lagi.');
         }
       } finally {
-        if (sequence === sequenceRef.current) setBusy(null);
+        if (sequence === sequenceRef.current) {
+          setBusy(null);
+          setApplyingId(null);
+        }
       }
     },
     [onBack, onSelect, cancelRequest, showError]
@@ -245,21 +255,19 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
             Cari
           </button>
         </form>
-      ) : (
+      ) : selectedTitle ? null : (
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 flex-1 truncate text-xs text-zinc-300">
             Judul: <span className="font-medium text-white">{lastQueryRef.current || context.title}</span>
           </p>
-          {!selectedTitle && (
-            <button
-              type="button"
-              disabled={busy === 'download'}
-              onClick={handleStartEdit}
-              className="player-option w-auto min-h-11 shrink-0 border border-zinc-600 px-3 text-xs"
-            >
-              Ubah judul
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={busy === 'download'}
+            onClick={handleStartEdit}
+            className="min-h-11 shrink-0 rounded-lg border border-zinc-600 px-3 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+          >
+            Ubah judul
+          </button>
         </div>
       )}
       {busy && (
@@ -291,25 +299,36 @@ export function OtherSubtitlesPopover({ context, onSelect, onBack, onClose }: Pr
       {selectedTitle ? (
         <section className="player-section">
           <div className="flex items-start justify-between gap-2">
-            <h4 className="min-w-0 flex-1 break-words font-semibold">{selectedTitle.title}{selectedTitle.year ? ` (${selectedTitle.year})` : ''}</h4>
+            <h4 className="min-w-0 flex-1 self-center break-words font-semibold">{selectedTitle.title}{selectedTitle.year ? ` (${selectedTitle.year})` : ''}</h4>
             <button
               type="button"
               disabled={busy === 'download'}
-              className="player-option w-auto min-h-11 shrink-0 border border-zinc-600 px-3 text-xs"
+              className="min-h-11 shrink-0 rounded-lg border border-zinc-600 px-3 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
               onClick={handleStartEdit}
             >
               Ubah judul
             </button>
           </div>
           {subtitles?.length === 0 && <p className="mt-2 text-zinc-300">Subtitle Indonesia untuk judul dan episode ini belum tersedia.</p>}
-          <div className="mt-2 space-y-2">
+          {subtitles && subtitles.length > 0 && (
+            <p className="mt-1 text-xs text-zinc-400">{subtitles.length} hasil · pilih yang rilisnya paling mirip dengan video</p>
+          )}
+          <ul className="mt-2 space-y-1">
             {subtitles?.map((result) => (
-              <div key={result.id} className="min-w-0 rounded-lg border border-zinc-700 p-3">
-                <p className="break-words text-zinc-200 [overflow-wrap:anywhere]">{result.release}</p>
-                <button type="button" disabled={busy === 'download'} className="player-option mt-2 border border-zinc-500" onClick={() => void applySubtitle(result)}>Gunakan</button>
-              </div>
+              <li key={result.id}>
+                <button
+                  type="button"
+                  disabled={busy === 'download'}
+                  aria-busy={applyingId === result.id}
+                  onClick={() => void applySubtitle(result)}
+                  className="player-option text-left"
+                >
+                  <span className="min-w-0 flex-1 break-words text-zinc-100 [overflow-wrap:anywhere]">{result.release}</span>
+                  <span className="shrink-0 text-xs font-semibold text-red-400">{applyingId === result.id ? 'Memuat…' : 'Pakai'}</span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       ) : (
         <section className="player-section">

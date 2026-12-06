@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload, Sliders, Check, X } from 'lucide-react';
+import { Upload, Sliders, X } from 'lucide-react';
+import { PlayerSelectRow } from './PlayerSelectRow';
 
 interface AudioSubtitlePopoverProps {
   isOpen: boolean;
@@ -71,7 +72,7 @@ export function AudioSubtitlePopover({
     }
   };
 
-  const hasAdjustments = Boolean(onFontSizeChange || onDelayChange || onPositionChange);
+  const hasAdjustments = Boolean(onDelayChange || onPositionChange);
 
   return (
     <div
@@ -95,61 +96,35 @@ export function AudioSubtitlePopover({
         </button>
       </div>
 
-      {audioOptions.length > 0 && onSelectAudio && (
-        <section className="player-section">
-          <h4 className="mb-2 font-semibold">Bahasa audio</h4>
-          <div className="space-y-1">
-            {audioOptions.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => onSelectAudio(opt.code)}
-                aria-pressed={opt.code === activeAudioCode}
-                className="player-option"
-              >
-                <span className="min-w-0 break-words text-left">{opt.label}</span>
-                {opt.code === activeAudioCode && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="player-section">
-        <h4 className="mb-2 font-semibold">Subtitle</h4>
+      <section className="player-section space-y-1">
+        {audioOptions.length > 0 && onSelectAudio && (
+          <PlayerSelectRow label="Audio" value={activeAudioCode ?? audioOptions[0].code} options={audioOptions.map((opt) => ({ value: opt.code, label: opt.label }))} onChange={onSelectAudio} />
+        )}
+        {onSelectSubtitle && subtitles.length > 0 && (
+          // -1 = nonaktif (select hanya menyimpan string/angka).
+          <PlayerSelectRow
+            label="Subtitle"
+            value={activeSubtitleIndex ?? -1}
+            options={[{ value: -1, label: 'Nonaktif' }, ...subtitles.map((sub, index) => ({ value: index, label: sub.label }))]}
+            onChange={(index) => onSelectSubtitle(index === -1 ? null : index)}
+          />
+        )}
+        {onFontSizeChange && subtitles.length > 0 && (
+          <PlayerSelectRow
+            label="Ukuran teks"
+            value={subtitleFontSize}
+            options={[{ value: 'sm', label: 'Kecil' }, { value: 'md', label: 'Sedang' }, { value: 'lg', label: 'Besar' }, { value: 'xl', label: 'Jumbo' }]}
+            onChange={onFontSizeChange}
+          />
+        )}
         {subtitles.length === 0 && (
-          <p className="mb-2 text-sm text-zinc-300">
+          <p className="py-2 text-sm text-zinc-300">
             {onSearchOtherSubtitles
               ? 'Subtitle bawaan tidak tersedia. Cari subtitle lain dalam bahasa Indonesia.'
               : onCustomSubtitleUpload
               ? 'Subtitle bawaan tidak tersedia. Anda dapat mengunggah file .srt atau .vtt.'
               : 'Subtitle bawaan tidak tersedia.'}
           </p>
-        )}
-        {onSelectSubtitle && (
-          <div className="space-y-1">
-            <button
-              type="button"
-              onClick={() => onSelectSubtitle(null)}
-              aria-pressed={activeSubtitleIndex === null}
-              className="player-option"
-            >
-              <span>Nonaktif</span>
-              {activeSubtitleIndex === null && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-            </button>
-            {subtitles.map((sub, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => onSelectSubtitle(index)}
-                aria-pressed={activeSubtitleIndex === index}
-                className="player-option"
-              >
-                <span className="min-w-0 break-words text-left">{sub.label}</span>
-                {activeSubtitleIndex === index && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-              </button>
-            ))}
-          </div>
         )}
         {onSearchOtherSubtitles && (
           <button type="button" data-search-other-subtitles onClick={onSearchOtherSubtitles} className="player-option mt-2 border border-zinc-500">
@@ -168,7 +143,7 @@ export function AudioSubtitlePopover({
           >
             <span className="flex items-center gap-2">
               <Sliders aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {showAdvanced ? 'Sembunyikan pengaturan subtitle' : 'Pengaturan subtitle'}
+              {showAdvanced ? 'Sembunyikan' : 'Sinkron, posisi & unggah'}
             </span>
           </button>
           {showAdvanced && (
@@ -190,25 +165,6 @@ export function AudioSubtitlePopover({
                 </>
               )}
               {uploadError && <p role="alert" className="mt-2 text-sm text-zinc-200">{uploadError}</p>}
-              {onFontSizeChange && (
-                <div>
-                  <p className="mb-2 text-zinc-300">Ukuran teks subtitle</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['sm', 'md', 'lg', 'xl'] as const).map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => onFontSizeChange(size)}
-                        aria-pressed={subtitleFontSize === size}
-                        className="player-option"
-                      >
-                        <span>{size === 'sm' ? 'Kecil' : size === 'md' ? 'Sedang' : size === 'lg' ? 'Besar' : 'Jumbo'}</span>
-                        {subtitleFontSize === size && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               {onDelayChange && (
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-zinc-300">

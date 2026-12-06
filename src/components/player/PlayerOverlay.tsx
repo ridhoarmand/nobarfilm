@@ -14,11 +14,9 @@ import {
   Sun,
   Lock,
   Unlock,
-  Clock,
   PictureInPicture,
   Settings,
   X,
-  Check,
   RotateCcw,
   RotateCw,
   ListVideo,
@@ -27,8 +25,9 @@ import {
 import { PlayerProgressBar } from './PlayerProgressBar';
 import { AudioSubtitlePopover } from './AudioSubtitlePopover';
 import { OtherSubtitlesPopover } from './OtherSubtitlesPopover';
-import { QualityPopover } from './QualityPopover';
 import { EpisodePopover } from './EpisodePopover';
+import { QualityPopover } from './QualityPopover';
+import { PlayerSelectRow } from './PlayerSelectRow';
 import { usePlayerControls } from './hooks/usePlayerControls';
 import { usePlayerGestures } from './hooks/usePlayerGestures';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -221,7 +220,7 @@ export function PlayerOverlay({
   
   const { isVisible, showControls, keepControlsVisible, hideControlsNow } = usePlayerControls(isPlaying, 3000);
   // Settings panels are non-modal; keep Tab navigation native.
-  const [activePopover, setActivePopover] = useState<'subtitle' | 'other-subtitles' | 'quality' | 'episode' | 'more' | null>(null);
+  const [activePopover, setActivePopover] = useState<'subtitle' | 'other-subtitles' | 'episode' | 'quality' | 'more' | null>(null);
   // Naik tiap tombol ditekan: menunda lepas-fokus otomatis selama remote masih dipakai.
   const [keyTick, setKeyTick] = useState(0);
 
@@ -339,7 +338,7 @@ export function PlayerOverlay({
     return () => window.removeEventListener('keydown', handleEscape, true);
   }, [activePopover, keepControlsVisible, closePopover]);
 
-  const togglePopover = (popover: 'subtitle' | 'other-subtitles' | 'quality' | 'episode' | 'more') => {
+  const togglePopover = (popover: 'subtitle' | 'other-subtitles' | 'episode' | 'quality' | 'more') => {
     if (activePopover === popover) {
       closePopover();
       return;
@@ -426,6 +425,11 @@ export function PlayerOverlay({
   // A focused control or open settings panel must never fade out under the user.
   const controlsVisible = !isPlaying || isVisible || hasControlFocus || activePopover !== null;
   const showBottomBar = !isLocked && controlsVisible;
+  // Dibaca ulang tiap render (kontrol sering dirender); remote = navigasi D-pad sedang dipakai.
+  // Otomatis: resolusi yang sedang diputar; manual: pilihan pengguna (sebelum video baru termuat).
+  const currentQualityHeight = activeQualityIndex === -1 ? activeHlsHeight : qualities[activeQualityIndex] ?? activeHlsHeight;
+  const qualityText = `${activeQualityIndex === -1 ? 'Otomatis' : 'Manual'}${currentQualityHeight ? `, ${currentQualityHeight}p` : ''}`;
+  const isRemote = typeof document !== 'undefined' && document.documentElement.dataset.inputMode === 'remote';
   const showTopBar = !isLocked && controlsVisible;
   useEffect(() => { onControlsVisibleChange?.(showBottomBar); }, [showBottomBar, onControlsVisibleChange]);
   // Nilai HUD dibaca dari props agar selalu cocok dengan keadaan nyata (mis. setelah bisu/batal bisu).
@@ -594,7 +598,7 @@ export function PlayerOverlay({
       </div>
 
       {/* HP (layar sentuh): tombol besar di tengah seperti aplikasi streaming. Tidak untuk remote TV. */}
-      {isMobile && showBottomBar && activePopover === null && typeof document !== 'undefined' && document.documentElement.dataset.inputMode !== 'remote' && (
+      {isMobile && showBottomBar && activePopover === null && !isRemote && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center gap-8">
           {[-10, 0, 10].map((delta) => (
             <button
@@ -699,10 +703,21 @@ export function PlayerOverlay({
                 <ListVideo className="size-5" />
               </button>
             )}
-            {qualities.length > 0 && (
-              <span className="player-quality-summary">
-                {activeQualityIndex === -1 ? `Otomatis${activeHlsHeight ? ` · ${activeHlsHeight}p` : ''}` : qualities[activeQualityIndex] ? `${qualities[activeQualityIndex]}p` : ''}
-              </span>
+            {qualities.length > 0 && onSelectQuality && (
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={(e) => { e.stopPropagation(); togglePopover('quality'); }}
+                onTouchEnd={(e) => e.stopPropagation()}
+                aria-label={`Kualitas video: ${qualityText}`}
+                aria-expanded={activePopover === 'quality'}
+                aria-haspopup="dialog"
+                className="player-icon-button player-quality-button"
+                title="Kualitas video"
+              >
+                {activeQualityIndex === -1 && <span className="player-quality-auto">Otomatis · </span>}
+                {currentQualityHeight ? `${currentQualityHeight}p` : 'Auto'}
+              </button>
             )}
             {(onSelectSubtitle || onSelectAudio || onCustomSubtitleUpload || (otherSubtitleContext && onOtherSubtitleSelect)) && (
               <button
@@ -791,17 +806,6 @@ export function PlayerOverlay({
         />
       )}
 
-      {activePopover === 'quality' && onSelectQuality && (
-        <QualityPopover
-          isOpen={true}
-          onClose={closePopover}
-          qualities={qualities}
-          activeIndex={activeQualityIndex}
-          onSelectQuality={onSelectQuality}
-          activeHlsHeight={activeHlsHeight}
-        />
-      )}
-
       {activePopover === 'episode' && onSeasonChange && onEpisodeChange && (
         <EpisodePopover
           isOpen={true}
@@ -812,6 +816,17 @@ export function PlayerOverlay({
           activeEpisode={activeEpisode}
           onSeasonChange={onSeasonChange}
           onEpisodeChange={onEpisodeChange}
+        />
+      )}
+
+      {activePopover === 'quality' && onSelectQuality && (
+        <QualityPopover
+          isOpen={true}
+          onClose={closePopover}
+          qualities={qualities}
+          activeIndex={activeQualityIndex}
+          onSelectQuality={onSelectQuality}
+          activeHlsHeight={activeHlsHeight}
         />
       )}
 
@@ -830,177 +845,98 @@ export function PlayerOverlay({
             <button type="button" onClick={closePopover} aria-label="Tutup pengaturan pemutar" className="player-icon-button"><X className="size-5" /></button>
           </div>
 
-          {qualities.length > 0 && onSelectQuality && (
-            <button type="button" onClick={() => togglePopover('quality')} className="player-option">
-              Kualitas: {activeQualityIndex === -1 ? `Otomatis${activeHlsHeight ? ` · ${activeHlsHeight}p` : ''}` : qualities[activeQualityIndex] ? `${qualities[activeQualityIndex]}p` : ''}
-            </button>
-          )}
-          {currentTime > 5 && (
-            <button type="button" onClick={() => { onSeek(0); closePopover(); }} className="player-option">
-              Putar dari awal
-            </button>
-          )}
-          <div className="player-section">
-            <p id="player-speed-label" className="mb-2 text-xs font-semibold text-white">Kecepatan</p>
-            <div role="group" aria-labelledby="player-speed-label" className="grid grid-cols-6 gap-1">
-              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  aria-pressed={speed === rate}
-                  onClick={() => onSpeedChange(rate)}
-                  className={`min-h-11 rounded-lg text-xs font-semibold tabular-nums transition-colors ${speed === rate ? 'bg-red-600 text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'}`}
-                >
-                  {rate}x
-                </button>
-              ))}
-            </div>
-          </div>
-          {isFullscreen && (
-            <button type="button" role="switch" aria-checked={fillScreen} onClick={onToggleFillScreen} className="player-option">
-              <Maximize className="size-4 shrink-0" />
-              <span>Penuhi layar{fillScreen ? ' (aktif)' : ''}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setIsLocked(true);
-              hideControlsNow();
-              closePopover();
-            }}
-            className="player-option"
-          >
-            <Lock className="size-4 shrink-0" />
-            <span>Kunci layar</span>
-          </button>
-
-          {onTogglePiP && (
-            <button
-              type="button"
-              onClick={() => {
-                onTogglePiP();
-                closePopover();
-              }}
-              className="player-option"
-            >
-              <PictureInPicture className="size-4 shrink-0" />
-              <span>Jendela kecil (PiP)</span>
-            </button>
-          )}
-          {onToggleAudioEnhance && (
-            <div className="player-section">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Volume2 className="size-4 text-zinc-400" />
-                  <span className="font-semibold text-white">Suara lebih jelas</span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(isAudioEnhanced)}
-                  onClick={onToggleAudioEnhance}
-                  aria-label="Mode suara lebih jelas"
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500 cursor-pointer ${
-                    isAudioEnhanced ? 'bg-red-600' : 'bg-zinc-700'
-                  }`}
-                >
-                  <span
-                    className={`inline-block size-4 transform rounded-full bg-white transition-transform ${
-                      isAudioEnhanced ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-              <p className="text-[11px] leading-relaxed text-zinc-400">
-                Menaikkan volume dialog dan menyeimbangkan efek suara tanpa membuat suara pecah.
-              </p>
-            </div>
-          )}
-
-          {onBrightnessChange && (
-            <div className="player-section">
-              <div className="flex items-center justify-between gap-2 text-xs text-zinc-300 mb-2">
-                <div className="flex items-center gap-2">
-                  <Sun className="size-4 text-zinc-400" />
-                  <span className="font-semibold text-white">Kecerahan video</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="tabular-nums font-semibold text-zinc-200">
-                    {Math.round((brightness ?? 1.0) * 100)}%
-                  </span>
-                  {brightness !== 1.0 && onResetBrightness && (
-                    <button
-                      type="button"
-                      onClick={onResetBrightness}
-                      className="text-[11px] text-red-400 hover:text-red-300 font-medium px-1.5 py-0.5 rounded border border-red-500/30"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
-              <input
-                type="range"
-                min="0.5"
-                max="1.5"
-                step="0.05"
-                value={brightness ?? 1.0}
-                onChange={(e) => onBrightnessChange(parseFloat(e.target.value))}
-                onClick={(e) => e.stopPropagation()}
-                aria-label="Kecerahan video"
-                aria-valuetext={`${Math.round((brightness ?? 1.0) * 100)} persen`}
-                className="w-full min-h-11 accent-red-500 cursor-pointer bg-zinc-800"
-              />
-            </div>
-          )}
-
-          <div className="player-section">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
-              <div className="flex items-center gap-2">
-                <Clock className="size-4" />
-                <span>Timer tidur</span>
-              </div>
-              {(sleepTimerDisplay || stopAtEnd) && (
-                <span className="text-xs text-zinc-200 tabular-nums">
-                  {stopAtEnd ? 'Sampai video selesai' : sleepTimerDisplay}
+          {/* Pilihan berupa dropdown; tombol aksi hanya yang relevan untuk perangkat ini. */}
+          <div className="player-section space-y-1">
+            <PlayerSelectRow
+              label="Kecepatan"
+              value={speed}
+              options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => ({ value: rate, label: rate === 1 ? 'Normal' : `${rate}x` }))}
+              onChange={onSpeedChange}
+            />
+            <PlayerSelectRow
+              label={sleepTimerDisplay && !stopAtEnd ? `Timer tidur · ${sleepTimerDisplay}` : 'Timer tidur'}
+              value={stopAtEnd ? -1 : sleepTimerMinutes ?? 0}
+              options={[
+                { value: 0, label: 'Nonaktif' },
+                { value: 15, label: '15 menit' },
+                { value: 30, label: '30 menit' },
+                { value: 45, label: '45 menit' },
+                { value: 60, label: '60 menit' },
+                { value: -1, label: 'Sampai video selesai', disabled: !Number.isFinite(duration) || duration <= 0 },
+              ]}
+              onChange={handleSetSleepTimer}
+            />
+            {onToggleAudioEnhance && (
+              // Seluruh baris adalah switch: target sentuh lebar, dan satu fokus untuk remote.
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(isAudioEnhanced)}
+                onClick={onToggleAudioEnhance}
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left text-sm text-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
+              >
+                <span>Suara dialog lebih jelas</span>
+                <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${isAudioEnhanced ? 'bg-red-600' : 'bg-zinc-600'}`}>
+                  <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${isAudioEnhanced ? 'translate-x-5' : 'translate-x-0'}`} />
                 </span>
-              )}
-            </div>
+              </button>
+            )}
+            {onBrightnessChange && (
+              <div className="flex min-h-11 items-center gap-3">
+                <Sun className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                <input
+                  type="range"
+                  min="0.5"
+                  max="1.5"
+                  step="0.05"
+                  value={brightness ?? 1.0}
+                  onChange={(e) => onBrightnessChange(parseFloat(e.target.value))}
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={onResetBrightness}
+                  aria-label="Kecerahan video"
+                  aria-valuetext={`${Math.round((brightness ?? 1.0) * 100)} persen`}
+                  className="min-h-11 min-w-0 flex-1 cursor-pointer accent-red-500"
+                />
+                <span className="w-10 text-right text-xs tabular-nums text-zinc-300">{Math.round((brightness ?? 1.0) * 100)}%</span>
+              </div>
+            )}
+          </div>
 
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              {[
-                { label: 'Nonaktif', value: 0 },
-                { label: '15 menit', value: 15 },
-                { label: '30 menit', value: 30 },
-                { label: '45 menit', value: 45 },
-                { label: '60 menit', value: 60 },
-                { label: 'Sampai video selesai', value: -1 },
-              ].map((opt) => {
-                const selected = opt.value === -1 ? stopAtEnd : opt.value === 0 ? !stopAtEnd && sleepTimerMinutes === null : sleepTimerMinutes === opt.value;
-                return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  disabled={opt.value === -1 && (!Number.isFinite(duration) || duration <= 0)}
-                  aria-pressed={selected}
-                  onClick={() => {
-                    handleSetSleepTimer(opt.value);
-                  }}
-                  className="player-option"
-                >
-                  {opt.label}
-                  {selected && <Check className="size-4 shrink-0" />}
-                </button>
-                );
-              })}
-            </div>
+          <div className="player-section space-y-1">
+            {currentTime > 5 && (
+              <button type="button" onClick={() => { onSeek(0); closePopover(); }} className="player-option">
+                <RotateCcw className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Putar dari awal</span>
+              </button>
+            )}
+            {isFullscreen && (
+              <button type="button" role="switch" aria-checked={fillScreen} onClick={onToggleFillScreen} className="player-option">
+                <Maximize className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Penuhi layar{fillScreen ? ' (aktif)' : ''}</span>
+              </button>
+            )}
+            {/* Kunci layar mencegah sentuhan tak sengaja: hanya berguna di layar sentuh. */}
+            {isMobile && (
+              <button type="button" onClick={() => { setIsLocked(true); hideControlsNow(); closePopover(); }} className="player-option">
+                <Lock className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Kunci layar</span>
+              </button>
+            )}
+            {onTogglePiP && !isRemote && (
+              <button type="button" onClick={() => { onTogglePiP(); closePopover(); }} className="player-option">
+                <PictureInPicture className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Jendela kecil (PiP)</span>
+              </button>
+            )}
           </div>
-          <div className="player-section text-xs text-zinc-300 space-y-2">
-            <p className="font-semibold text-zinc-200">Tips pemutar</p>
-            <p>Ketuk dua kali sisi kiri / kanan untuk mundur / maju. Geser sisi kiri untuk kecerahan, sisi kanan untuk volume.</p>
-            <p>Remote / keyboard: OK (Enter) putar atau jeda dan menampilkan kontrol. Kiri / kanan mundur atau maju 10 detik, atas / bawah volume. Saat tombol terfokus, gunakan arah untuk berpindah; Esc atau diam 5 detik mengembalikan arah ke pintasan. Spasi / K putar atau jeda, M suara, F layar penuh, C subtitle.</p>
-          </div>
+
+          <p className="player-section text-xs leading-relaxed text-zinc-400">
+            {isRemote
+              ? 'Remote: OK putar/jeda, ← → lompat 10 detik, ↑ ↓ volume, Kembali menutup panel.'
+              : isMobile
+              ? 'Ketuk dua kali sisi kiri/kanan untuk lompat 10 detik. Geser sisi kiri untuk kecerahan, kanan untuk volume.'
+              : 'Spasi putar/jeda · ← → lompat 10 detik · ↑ ↓ volume · F layar penuh · C subtitle · M suara.'}
+          </p>
         </div>
       )}
     </div>

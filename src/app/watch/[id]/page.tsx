@@ -24,6 +24,12 @@ import type { OtherSubtitleContext, OtherSubtitleDownload, OtherSubtitleResult }
 
 type CustomSubtitle = { label: string; src: string; providerId?: string; mediaKey?: string };
 
+// Kode upstream: in_id (Indonesia), en. Jangan pakai includes('id'): "Hindi" ikut cocok.
+const isIndonesianCaption = (c: { lan?: string; lanName?: string }) =>
+  /^(in_id|id|ind)$/i.test(c.lan || '') || /indonesia/i.test(c.lanName || '');
+const isEnglishCaption = (c: { lan?: string; lanName?: string }) =>
+  /^en([_-]|$)/i.test(c.lan || '') || /english/i.test(c.lanName || '');
+
 function WatchContent() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -326,16 +332,11 @@ function WatchContent() {
     return playerMetadata?.qualities || [];
   }, [playbackData?.allDownloads, playerMetadata?.qualities]);
 
-  // Cleanly filter captions to Indonesian and English only to avoid clutter
+  // Semua bahasa ditampilkan: Indonesia dulu, lalu English, sisanya urut nama.
   const filteredCaptions = useMemo(() => {
-    const raw = playbackData?.captions || [];
-    const mainList = raw.filter((c) => {
-      const name = (c.lanName || c.lan || '').toLowerCase();
-      const isIndo = name.includes('indonesia') || name.includes('id');
-      const isEng = name.includes('english') || name.includes('en');
-      return isIndo || isEng;
-    });
-    return mainList.length > 0 ? mainList : raw;
+    const rank = (c: { lan?: string; lanName?: string }) => (isIndonesianCaption(c) ? 0 : isEnglishCaption(c) ? 1 : 2);
+    return [...(playbackData?.captions || [])].sort((a, b) =>
+      rank(a) - rank(b) || (a.lanName || a.lan || '').localeCompare(b.lanName || b.lan || ''));
   }, [playbackData?.captions]);
 
   const captionUrlsKey = useMemo(() => {
@@ -507,30 +508,12 @@ function WatchContent() {
         return;
       }
 
-      // Try preferred language match in filteredCaptions
-      let matchedIdx = filteredCaptions.findIndex((c) => {
-        const name = (c.lanName || '').toLowerCase();
-        const code = (c.lan || '').toLowerCase();
-        return name.includes(preferredLang) || code.includes(preferredLang);
-      });
-
-      // Fallback 1: Indonesian
-      if (matchedIdx === -1) {
-        matchedIdx = filteredCaptions.findIndex(
-          (c) => (c.lanName || '').toLowerCase().includes('indonesia') || (c.lan || '').toLowerCase().includes('id')
-        );
-      }
-
-      // Fallback 2: English
-      if (matchedIdx === -1) {
-        matchedIdx = filteredCaptions.findIndex(
-          (c) => (c.lanName || '').toLowerCase().includes('english') || (c.lan || '').toLowerCase().includes('en')
-        );
-      }
-
-      // Fallback 3: First available caption
-      const finalIdx = matchedIdx !== -1 ? matchedIdx : 0;
-      requestSubtitle(finalIdx);
+      // Bahasa pilihan terakhir; kalau tidak ada, urutan daftar (Indonesia → English → lainnya).
+      const matchedIdx = filteredCaptions.findIndex((c) =>
+        preferredLang === 'indonesia' ? isIndonesianCaption(c)
+          : preferredLang === 'english' ? isEnglishCaption(c)
+          : (c.lanName || c.lan || '').toLowerCase() === preferredLang);
+      requestSubtitle(matchedIdx !== -1 ? matchedIdx : 0);
     } else {
       requestSubtitle(null);
     }
@@ -545,15 +528,10 @@ function WatchContent() {
       }
     } else if (filteredCaptions && filteredCaptions[idx]) {
       const cap = filteredCaptions[idx];
-      const langKey = (cap.lanName || cap.lan || 'indonesia').toLowerCase();
       if (typeof window !== 'undefined') {
         localStorage.setItem(
           'nobarfilm_pref_sub_lang',
-          langKey.includes('indonesia') || langKey.includes('id')
-            ? 'indonesia'
-            : langKey.includes('english') || langKey.includes('en')
-            ? 'english'
-            : langKey
+          isIndonesianCaption(cap) ? 'indonesia' : isEnglishCaption(cap) ? 'english' : (cap.lanName || cap.lan || '').toLowerCase()
         );
       }
     }
@@ -654,6 +632,12 @@ function WatchContent() {
     if (qualityIndex === -1) return playbackData.streamUrl;
     return playbackData.allDownloads?.[qualityIndex]?.streamUrl || playbackData.streamUrl;
   }, [isInParty, isHost, streamPayload, playbackData, qualityIndex]);
+
+  // Layout tidak menerima searchParams, jadi judul tab dengan episode diatur di sini.
+  useEffect(() => {
+    if (!subject?.title) return;
+    document.title = `${subject.title}${isSeries ? ` · S${effectiveSeason} E${effectiveEpisode}` : ''} | NobarFilm`;
+  }, [subject?.title, isSeries, effectiveSeason, effectiveEpisode]);
 
   const effectiveQualities = useMemo(() => {
     if (isInParty && !isHost && streamPayload?.qualities && streamPayload.qualities.length > 0) {

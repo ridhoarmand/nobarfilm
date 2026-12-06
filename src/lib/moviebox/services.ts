@@ -529,9 +529,11 @@ export const movieBoxService = {
       format: String(item.format || 'mp4').toLowerCase(),
     }));
 
-    const captions: Caption[] = [];
-    const captionStream = downloads[0];
-    if (captionStream?.id) {
+    // Daftar caption berbeda per stream: 2160p kadang hanya English, sedangkan ≤1080p punya
+    // belasan bahasa (termasuk in_id). Ambil dari stream tertinggi dan tertinggi ≤1080p, gabung per bahasa.
+    const captionStreams = [downloads.find((item: any) => item.resolution <= 1080), downloads[0]]
+      .filter((item: any, i: number, arr: any[]) => item?.id && arr.findIndex((other: any) => other?.id === item.id) === i);
+    const captionLists = await Promise.all(captionStreams.map(async (captionStream: any): Promise<Caption[]> => {
       const stream: unknown = streams.find((value: unknown) =>
         value !== null && typeof value === 'object' && 'id' in value && String(value.id) === captionStream.id);
       const streamFormat = stream !== null && typeof stream === 'object' && 'format' in stream && typeof stream.format === 'string'
@@ -545,6 +547,7 @@ export const movieBoxService = {
           ? captionJson.message : 'invalid response';
         throw new Error(`H5 caption error: ${message}`);
       }
+      const list: Caption[] = [];
       const captionData = 'data' in captionJson ? captionJson.data : undefined;
       if (captionData && typeof captionData === 'object' && 'captions' in captionData && Array.isArray(captionData.captions)) {
         for (const value of captionData.captions) {
@@ -552,7 +555,7 @@ export const movieBoxService = {
           if (!caption || typeof caption !== 'object' ||
             !('url' in caption) || typeof caption.url !== 'string' || !caption.url ||
             !('lan' in caption) || typeof caption.lan !== 'string' || !caption.lan) continue;
-          captions.push({
+          list.push({
             id: 'id' in caption && typeof caption.id === 'string' ? caption.id : '',
             lan: caption.lan,
             lanName: 'lanName' in caption && typeof caption.lanName === 'string' ? caption.lanName : caption.lan,
@@ -562,6 +565,11 @@ export const movieBoxService = {
           });
         }
       }
+      return list;
+    }));
+    const captions: Caption[] = [];
+    for (const caption of captionLists.flat()) {
+      if (!captions.some((existing) => existing.lan === caption.lan)) captions.push(caption);
     }
 
     const data: SourcesResponse = {

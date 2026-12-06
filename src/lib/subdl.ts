@@ -23,6 +23,7 @@ type MediaType = OtherSubtitleTitle['type'];
 type DownloadTicket = {
   providerId: string;
   parentId: string;
+  fileId: string;
   release: string;
   type: MediaType;
   season?: number;
@@ -94,7 +95,8 @@ async function providerBytes(path: string, params: URLSearchParams, download = f
     for (let redirects = 0; ; redirects++) {
       guardedUrl(url);
       const headers = new Headers();
-      if (url.hostname === 'api.subdl.com') headers.set('Authorization', `Bearer ${secret}`);
+      // Kunci hanya untuk URL yang kita bangun sendiri; tujuan redirect tidak ikut menerimanya.
+      if (redirects === 0) headers.set('Authorization', `Bearer ${secret}`);
       const response = await fetch(url, { headers, signal: controller.signal, redirect: 'manual' });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         await response.body?.cancel();
@@ -173,34 +175,36 @@ export async function searchSubdlTitles(query: string, type: MediaType): Promise
   return titles;
 }
 
-function mapSubtitle(value: unknown, type: MediaType, season?: number, episode?: number): DownloadTicket | null {
+// Satu baris SubDL = satu arsip; tiap file SRT/VTT berbahasa Indonesia di dalamnya jadi hasil sendiri
+// dan diunduh langsung per file (dl.subdl.com/subtitle/<arsip>/<file>), jadi paket musim pun bisa dipakai.
+function mapSubtitle(value: unknown, type: MediaType, season?: number, episode?: number): DownloadTicket[] {
   const row = record(value);
-  if (row.language !== 'ID' || row.full_season === true) return null;
+  if (row.language !== 'ID') return [];
   if (!Array.isArray(row.unpack_files)) fail(502);
-  // Search can unpack only the requested episode from a larger archive; that parent still cannot serve format=file.
-  if (row.unpack_files.length !== 1) return null;
-  const file = record(row.unpack_files[0]);
-  if (file.language !== 'ID' || file.from_pack === true) return null;
-  if (file.format != null && (typeof file.format !== 'string' || !['srt', 'vtt'].includes(file.format.toLowerCase()))) return null;
-  if (typeof file.name === 'string' && /\.(?:ass|ssa|zip|rar|7z)$/i.test(file.name)) return null;
-  if (type === 'tv') {
-    const fileSeason = positiveInteger(file.season) ? file.season : row.season;
-    const fileEpisode = positiveInteger(file.episode) ? file.episode : row.episode;
-    if (fileSeason !== season || fileEpisode !== episode ||
-        (positiveInteger(row.season) && row.season !== season) ||
-        (positiveInteger(row.episode) && row.episode !== episode) ||
-        (positiveInteger(row.episode_from) && row.episode_from !== episode) ||
-        (positiveInteger(row.episode_end) && row.episode_end !== episode)) return null;
-  } else if ([row.season, row.episode, row.episode_from, row.episode_end, file.season, file.episode].some(positiveInteger)) {
-    return null;
-  }
   if (typeof row.subtitlePage !== 'string') fail(502);
   const match = /^\/s\/info\/([A-Za-z0-9_-]{1,64})\/?$/.exec(row.subtitlePage);
-  if (!match || typeof file.file_n_id !== 'string' || !ID.test(file.file_n_id)) fail(502);
-  const release = typeof file.release_name === 'string' && file.release_name.trim()
-    ? file.release_name : row.release_name;
-  if (typeof release !== 'string' || !release.trim()) fail(502);
-  return { providerId: `${match[1]}:${file.file_n_id}`, parentId: match[1], release, type, season, episode };
+  if (!match) fail(502);
+  const tickets: DownloadTicket[] = [];
+  for (const value of row.unpack_files) {
+    const file = record(value);
+    if (file.language !== 'ID') continue;
+    if (file.format != null && (typeof file.format !== 'string' || !['srt', 'vtt'].includes(file.format.toLowerCase()))) continue;
+    if (typeof file.name === 'string' && /\.(?:ass|ssa|zip|rar|7z)$/i.test(file.name)) continue;
+    if (type === 'tv') {
+      const fileSeason = positiveInteger(file.season) ? file.season : row.season;
+      const fileEpisode = positiveInteger(file.episode) ? file.episode : row.episode;
+      if (fileSeason !== season || fileEpisode !== episode) continue;
+    } else if ([file.season, file.episode, row.episode].some(positiveInteger)) {
+      // Film: row.season sering berisi tahun rilis (mis. 2010), jadi tidak dipakai di sini.
+      continue;
+    }
+    if (typeof file.file_n_id !== 'string' || !ID.test(file.file_n_id)) fail(502);
+    const release = typeof file.release_name === 'string' && file.release_name.trim()
+      ? file.release_name : row.release_name;
+    if (typeof release !== 'string' || !release.trim()) fail(502);
+    tickets.push({ providerId: `${match[1]}:${file.file_n_id}`, parentId: match[1], fileId: file.file_n_id, release, type, season, episode });
+  }
+  return tickets;
 }
 
 export async function searchSubdlSubtitles(
@@ -224,8 +228,7 @@ export async function searchSubdlSubtitles(
     if (payload.status !== true || !Array.isArray(payload.subtitles)) fail(502);
     const unique = new Map<string, DownloadTicket>();
     for (const row of payload.subtitles) {
-      const file = mapSubtitle(row, type, season, episode);
-      if (file) unique.set(file.providerId, file);
+      for (const file of mapSubtitle(row, type, season, episode)) unique.set(file.providerId, file);
     }
     files = Array.from(unique.values());
     serverCache.set(cacheKey, files, cacheTTL.API_RESPONSE);
@@ -266,8 +269,9 @@ export async function downloadSubdlSubtitle(token: string): Promise<OtherSubtitl
     if (!request) {
       request = (async () => {
         try {
-          const bytes = await providerBytes(`/api/v2/subtitles/${ticket.parentId}/download`, new URLSearchParams({ format: 'file' }), true);
-          const content = subtitleText(bytes);
+          const bytes = await providerBytes(`https://dl.subdl.com/subtitle/${ticket.parentId}/${ticket.fileId}`, new URLSearchParams(), true);
+          // Tag gaya ASS ({\an8}, {\4c&...&}) tidak dikenal VTT dan akan tampil sebagai teks.
+          const content = subtitleText(bytes).replace(/\{\\[^}]*\}/g, '');
           serverCache.set(cacheKey, content, cacheTTL.API_RESPONSE);
           return content;
         } finally {
