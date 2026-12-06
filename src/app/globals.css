@@ -269,8 +269,11 @@ body:has(.mobile-navigation) {
   background: rgb(255 255 255 / 12%);
 }
 
-/* Player sempit (HP potret): ±10 dtk lewat ketuk dua kali saja, agar baris kontrol tidak meluap. */
+/* Player sempit (HP potret): ±10 dtk lewat tombol tengah/ketuk dua kali, suara lewat tombol HP,
+   episode berikutnya lewat daftar episode — agar baris kontrol tidak meluap. */
 .player-shell .player-skip,
+.player-shell .player-mute,
+.player-shell .player-next-ep,
 .player-shell .player-volume,
 .player-shell .player-audio-label,
 .player-shell .player-quality-auto {
@@ -399,7 +402,7 @@ body:has(.mobile-navigation) {
 }
 
 @container player (min-width: 440px) {
-  .player-shell .player-skip { display: inline-flex; }
+  .player-shell :is(.player-skip, .player-mute, .player-next-ep) { display: inline-flex; }
 }
 
 @container player (min-width: 1024px) {

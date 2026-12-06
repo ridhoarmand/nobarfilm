@@ -658,7 +658,7 @@ export function PlayerOverlay({
               data-interactive="true"
               onClick={(e) => { e.stopPropagation(); onToggleMute(); }}
               onTouchEnd={(e) => e.stopPropagation()}
-              className="player-icon-button"
+              className="player-icon-button player-mute"
               aria-label={isMuted || volume === 0 ? 'Nyalakan suara' : 'Bisukan'}
               aria-pressed={isMuted || volume === 0}
               title={isMuted || volume === 0 ? 'Nyalakan suara' : 'Bisukan'}
@@ -684,7 +684,7 @@ export function PlayerOverlay({
                 data-interactive="true"
                 onClick={(e) => { e.stopPropagation(); onNextEpisode(); }}
                 onTouchEnd={(e) => e.stopPropagation()}
-                className="player-icon-button"
+                className="player-icon-button player-next-ep"
                 aria-label="Episode berikutnya"
                 title="Episode berikutnya"
               >

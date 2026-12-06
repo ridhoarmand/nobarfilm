@@ -36,13 +36,14 @@ export function PlayerProgressBar({
   return (
     <div
       data-interactive="true"
-      className="w-full min-w-0 select-none"
+      className="flex w-full min-w-0 select-none items-center gap-3"
       onClick={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
     >
-      <div className="relative w-full min-w-0 h-11 flex items-center">
+      <span className="player-time shrink-0 text-xs text-zinc-200 tabular-nums" aria-hidden="true">{formatTime(displayedPosition)}</span>
+      <div className="relative min-w-0 flex-1 h-11 flex items-center">
         <div className="absolute inset-x-0 h-1.5 rounded-full bg-zinc-500 pointer-events-none overflow-hidden" aria-hidden="true">
           <div className="absolute h-full bg-zinc-300" style={{ width: `${bufferedProgress}%` }} />
           <div className="absolute h-full bg-red-600" style={{ width: `${progress}%` }} />
@@ -101,9 +102,7 @@ export function PlayerProgressBar({
           </span>
         )}
       </div>
-      <span className="player-time block text-xs text-zinc-300 tabular-nums" aria-hidden="true">
-        {formatTime(displayedPosition)} / {formatTime(total)}
-      </span>
+      <span className="player-time shrink-0 text-xs text-zinc-200 tabular-nums" aria-hidden="true">{formatTime(total)}</span>
     </div>
   );
 }
