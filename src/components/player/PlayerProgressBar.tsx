@@ -101,7 +101,7 @@ export function PlayerProgressBar({
           </span>
         )}
       </div>
-      <span className="block text-xs text-zinc-300 tabular-nums" aria-hidden="true">
+      <span className="player-time block text-xs text-zinc-300 tabular-nums" aria-hidden="true">
         {formatTime(displayedPosition)} / {formatTime(total)}
       </span>
     </div>

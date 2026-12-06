@@ -234,12 +234,12 @@ function WatchContent() {
     return audioOptions;
   }, [audioOptions, subjectId]);
 
-  // Auto-hide resume toast quickly after 2.5 seconds for a clean, non-intrusive UX
+  // Sembunyikan otomatis; remote TV memakai "Putar dari awal" di menu Pengaturan player.
   useEffect(() => {
     if (showResumeToast && resumeTime > 5) {
       const timer = setTimeout(() => {
         setShowResumeToast(false);
-      }, 2500);
+      }, 5000);
       return () => clearTimeout(timer);
     }
   }, [showResumeToast, resumeTime]);

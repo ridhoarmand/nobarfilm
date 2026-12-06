@@ -786,6 +786,11 @@ export function PlayerOverlay({
               Pilih episode · S{activeSeason} E{activeEpisode}
             </button>
           )}
+          {currentTime > 5 && (
+            <button type="button" onClick={() => { onSeek(0); closePopover(); }} className="player-option">
+              Putar dari awal
+            </button>
+          )}
           {hasNextEpisode && onNextEpisode && (
             <button type="button" onClick={() => { onNextEpisode(); closePopover(); }} className="player-option">
               Putar episode selanjutnya

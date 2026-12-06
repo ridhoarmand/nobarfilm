@@ -403,6 +403,12 @@ body:has(.mobile-navigation) {
   .player-shell .player-quality-summary { display: inline; }
 }
 
+/* Layar lebar (fullscreen desktop/TV) atau dipakai dengan remote (TV sering melapor lebar 960 px): kontrol diperbesar. */
+@container player (min-width: 1280px) {
+  .player-shell :is(.player-header, .player-control-row, .player-time, .player-next-banner) { zoom: 125%; }
+}
+[data-input-mode="remote"] .player-shell :is(.player-header, .player-control-row, .player-time, .player-next-banner) { zoom: 125%; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
