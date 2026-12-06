@@ -91,7 +91,8 @@ export function Hero({ slides }: HeroProps) {
     >
       <HeroArtwork key={`${currentSlide.subjectId || currentSlide.id}-${currentSlide.backdropUrl}-${currentSlide.posterUrl}`} backdropUrl={currentSlide.backdropUrl} posterUrl={currentSlide.posterUrl} compact />
 
-      <div className="content-container relative z-10 pb-6 lg:flex lg:min-h-[480px] lg:flex-col lg:justify-end lg:pb-12 lg:pt-16 2xl:min-h-[560px]">
+      {/* HP: judul naik menumpuk ke bagian bawah gambar (sudah bergradasi) agar banner lebih pendek. */}
+      <div className="content-container relative z-10 -mt-16 pb-6 sm:-mt-20 lg:mt-0 lg:flex lg:min-h-[420px] lg:flex-col lg:justify-end lg:pb-10 lg:pt-14 2xl:min-h-[520px]">
         <div id={slideId} aria-live={isPaused || reducedMotion ? 'polite' : 'off'} aria-atomic="true" className="max-w-2xl lg:max-w-[55%]">
           <p className="mb-3 text-sm font-semibold text-red-400 sm:text-base">{currentSlide.recommendationReason || 'Pilihan untuk Anda'}</p>
           <h1 className="mb-4 break-words text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl 2xl:text-7xl">{currentSlide.title}</h1>
@@ -113,9 +114,9 @@ export function Hero({ slides }: HeroProps) {
         </div>
 
         {slideCount > 1 && (
-          <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-8">
-            <button type="button" onClick={() => showSlide(activeIndex - 1)} className={controlClass} aria-label="Tayangan sebelumnya" aria-controls={slideId}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
-            <button type="button" onClick={() => showSlide(activeIndex + 1)} className={controlClass} aria-label="Tayangan berikutnya" aria-controls={slideId}><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
+          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-8">
+            <button type="button" onClick={() => showSlide(activeIndex - 1)} className={`${controlClass} max-sm:hidden`} aria-label="Tayangan sebelumnya" aria-controls={slideId}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" onClick={() => showSlide(activeIndex + 1)} className={`${controlClass} max-sm:hidden`} aria-label="Tayangan berikutnya" aria-controls={slideId}><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
             <span className="px-2 text-sm tabular-nums text-zinc-300">{activeIndex + 1} / {slideCount}</span>
             {!reducedMotion && <button type="button" onClick={() => setIsPaused((paused) => !paused)} className={controlClass} aria-label={isPaused ? 'Lanjutkan pergantian otomatis' : 'Jeda pergantian otomatis'}>{isPaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}</button>}
             <div className="hidden flex-wrap gap-1 sm:flex" aria-label="Pilih tayangan">

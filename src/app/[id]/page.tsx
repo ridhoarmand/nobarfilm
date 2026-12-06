@@ -266,7 +266,7 @@ export default function DetailPage() {
                           className="min-h-12 min-w-0 flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors shadow-lg text-sm sm:text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
                           <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
-                          <span>{resumeSeason ? `Lanjutkan S${resumeSeason} E${resumeItem!.current_episode || 1}` : resumeItem ? 'Lanjutkan' : 'Tonton'}</span>
+                          <span>{resumeSeason ? `Lanjut S${resumeSeason} E${resumeItem!.current_episode || 1}` : resumeItem ? 'Lanjutkan' : 'Tonton'}</span>
                         </Link>
 
                         <button
@@ -333,7 +333,7 @@ export default function DetailPage() {
         <div className="content-container py-8 sm:py-12 space-y-10 sm:space-y-12">
           {isSeries && resource?.seasons && (
             <section id="episode" className="scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900/30 p-4 sm:p-6" aria-label="Musim dan episode">
-              <SeasonSelector seasons={resource.seasons} subjectId={subjectId} onDownload={(season, episode) => openDownloadModal(season, episode)} baseUrl="/watch" />
+              <SeasonSelector seasons={resource.seasons} subjectId={subjectId} onDownload={(season, episode) => openDownloadModal(season, episode)} baseUrl="/watch" resumeSeason={resumeSeason} resumeEpisode={resumeItem?.current_episode} />
             </section>
           )}
           {/* Description & Info */}
@@ -407,24 +407,6 @@ export default function DetailPage() {
                 <div>
                   <span className="text-gray-400">Tanggal Rilis:</span>
                   <span className="text-white ml-2">{new Date(subject.releaseDate).toLocaleDateString('id-ID')}</span>
-                </div>
-              )}
-
-              {(resource?.source || (subject.resourceDetectors && subject.resourceDetectors.length > 0)) && (
-                <div>
-                  <span className="text-gray-400">Sumber:</span>
-                  <span className="text-white ml-2 font-mono break-all">
-                    {resource?.source || subject.resourceDetectors?.[0]?.source || subject.resourceDetectors?.[0]?.domain}
-                  </span>
-                </div>
-              )}
-
-              {(resource?.uploadBy || subject.resourceDetectors?.[0]?.uploadBy) && (
-                <div>
-                  <span className="text-gray-400">Diunggah oleh:</span>
-                  <span className="text-white ml-2">
-                    {resource?.uploadBy || subject.resourceDetectors?.[0]?.uploadBy}
-                  </span>
                 </div>
               )}
 

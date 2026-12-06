@@ -9,10 +9,15 @@ interface SeasonSelectorProps {
   subjectId: string;
   onDownload?: (season: number, episode: number) => void;
   baseUrl?: string;
+  /** Episode terakhir ditonton (riwayat): ditandai dan musimnya dibuka lebih dulu. */
+  resumeSeason?: number | null;
+  resumeEpisode?: number | null;
 }
 
-export function SeasonSelector({ seasons, subjectId, onDownload, baseUrl = '/watch' }: SeasonSelectorProps) {
-  const [selectedSeason, setSelectedSeason] = useState(1);
+export function SeasonSelector({ seasons, subjectId, onDownload, baseUrl = '/watch', resumeSeason, resumeEpisode }: SeasonSelectorProps) {
+  // null = belum dipilih: ikuti musim terakhir ditonton (riwayat dimuat setelah render pertama).
+  const [pickedSeason, setSelectedSeason] = useState<number | null>(null);
+  const selectedSeason = pickedSeason ?? resumeSeason ?? 1;
 
   // Filter out movie entries (se: 0)
   const seriesSeasons = seasons.filter((s) => s.se > 0);
@@ -45,16 +50,18 @@ export function SeasonSelector({ seasons, subjectId, onDownload, baseUrl = '/wat
 
       {/* Episode Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {Array.from({ length: currentSeason.maxEp }, (_, i) => i + 1).map((episode) => (
-          <div key={episode} className="flex min-w-0 gap-2">
-            <Link href={`${baseUrl}/${subjectId}?season=${currentSeason.se}&episode=${episode}`} aria-label={`Tonton musim ${currentSeason.se}, episode ${episode}`} className="min-w-0 flex-1 group flex items-center gap-3 p-3 bg-zinc-900 hover:bg-zinc-800 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500">
-              <div className="w-12 h-12 bg-zinc-800 rounded flex items-center justify-center flex-shrink-0 group-hover:bg-red-600 group-focus-visible:bg-red-600 transition-colors">
+        {Array.from({ length: currentSeason.maxEp }, (_, i) => i + 1).map((episode) => {
+          const isResume = currentSeason.se === resumeSeason && episode === resumeEpisode;
+          return (
+          <div key={episode} className="flex min-w-0 gap-1">
+            <Link href={`${baseUrl}/${subjectId}?season=${currentSeason.se}&episode=${episode}`} aria-label={`Tonton musim ${currentSeason.se}, episode ${episode}${isResume ? ', terakhir ditonton' : ''}`} className={`min-w-0 flex-1 group flex items-center gap-3 p-3 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 ${isResume ? 'bg-red-950/50 ring-1 ring-red-600 hover:bg-red-950/70' : 'bg-zinc-900 hover:bg-zinc-800'}`}>
+              <div className={`w-12 h-12 rounded flex items-center justify-center flex-shrink-0 group-hover:bg-red-600 group-focus-visible:bg-red-600 transition-colors ${isResume ? 'bg-red-600' : 'bg-zinc-800'}`}>
                 <Play className="w-5 h-5 text-white fill-current" />
               </div>
 
               <div className="flex-1 min-w-0">
                 <p className="text-white font-semibold 2xl:text-lg">Episode {episode}</p>
-                {currentSeason.resolutions?.[0]?.resolution && <p className="text-xs text-gray-400 2xl:text-sm">{currentSeason.resolutions[0].resolution}p</p>}
+                {isResume && <p className="text-xs text-red-400 2xl:text-sm">Terakhir ditonton</p>}
               </div>
             </Link>
 
@@ -62,15 +69,16 @@ export function SeasonSelector({ seasons, subjectId, onDownload, baseUrl = '/wat
               <button
                 type="button"
                 onClick={() => onDownload(currentSeason.se, episode)}
-                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center w-14 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors text-gray-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
                 title="Unduh Episode"
                 aria-label={`Unduh musim ${currentSeason.se}, episode ${episode}`}
               >
-                <Download className="w-6 h-6" />
+                <Download className="w-5 h-5" />
               </button>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Quality Info */}
