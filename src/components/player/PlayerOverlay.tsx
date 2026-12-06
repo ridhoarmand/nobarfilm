@@ -21,6 +21,8 @@ import {
   Check,
   RotateCcw,
   RotateCw,
+  ListVideo,
+  SkipForward,
 } from 'lucide-react';
 import { PlayerProgressBar } from './PlayerProgressBar';
 import { AudioSubtitlePopover } from './AudioSubtitlePopover';
@@ -37,6 +39,8 @@ import type { OtherSubtitleContext, OtherSubtitleResult } from '@/types/other-su
 const isBackKey = (key: string) => key === 'Escape' || key === 'GoBack' || key === 'BrowserBack';
 
 export interface PlayerOverlayProps {
+  /** Bar kontrol tampil/tersembunyi: player menaikkan subtitle agar tidak tertimpa. */
+  onControlsVisibleChange?: (visible: boolean) => void;
   title?: string;
   isPlaying: boolean;
   onTogglePlay: () => void;
@@ -109,6 +113,7 @@ export interface PlayerOverlayProps {
 }
 
 export function PlayerOverlay({
+  onControlsVisibleChange,
   title,
   isPlaying,
   onTogglePlay,
@@ -422,6 +427,7 @@ export function PlayerOverlay({
   const controlsVisible = !isPlaying || isVisible || hasControlFocus || activePopover !== null;
   const showBottomBar = !isLocked && controlsVisible;
   const showTopBar = !isLocked && controlsVisible;
+  useEffect(() => { onControlsVisibleChange?.(showBottomBar); }, [showBottomBar, onControlsVisibleChange]);
   // Nilai HUD dibaca dari props agar selalu cocok dengan keadaan nyata (mis. setelah bisu/batal bisu).
   const hudValue = hudFeedback?.type === 'volume'
     ? Math.round((isMuted ? 0 : volume) * 100)
@@ -587,6 +593,26 @@ export function PlayerOverlay({
         </div>
       </div>
 
+      {/* HP (layar sentuh): tombol besar di tengah seperti aplikasi streaming. Tidak untuk remote TV. */}
+      {isMobile && showBottomBar && activePopover === null && typeof document !== 'undefined' && document.documentElement.dataset.inputMode !== 'remote' && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center gap-8">
+          {[-10, 0, 10].map((delta) => (
+            <button
+              key={delta}
+              type="button"
+              data-interactive="true"
+              onClick={(e) => { e.stopPropagation(); if (delta === 0) onTogglePlay(); else onSeek(Math.max(0, Math.min(duration, currentTime + delta))); }}
+              onTouchEnd={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              className={`pointer-events-auto flex items-center justify-center rounded-full bg-black/50 text-white active:bg-black/70 ${delta === 0 ? 'size-16' : 'size-12'}`}
+              aria-label={delta === 0 ? (isPlaying ? 'Jeda' : 'Putar') : delta < 0 ? 'Mundur 10 detik' : 'Maju 10 detik'}
+            >
+              {delta === 0 ? (isPlaying ? <Pause className="size-8 fill-current" /> : <Play className="size-8 fill-current" />) : delta < 0 ? <RotateCcw className="size-6" /> : <RotateCw className="size-6" />}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div
         inert={!showBottomBar}
         className={`player-footer relative z-30 pointer-events-auto transition-opacity duration-150 ${showBottomBar ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
@@ -645,6 +671,34 @@ export function PlayerOverlay({
             />
           </div>
           <div className="player-control-group">
+            {isSeries && hasNextEpisode && onNextEpisode && (
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={(e) => { e.stopPropagation(); onNextEpisode(); }}
+                onTouchEnd={(e) => e.stopPropagation()}
+                className="player-icon-button"
+                aria-label="Episode berikutnya"
+                title="Episode berikutnya"
+              >
+                <SkipForward className="size-5" />
+              </button>
+            )}
+            {isSeries && episodes.length > 0 && onSeasonChange && onEpisodeChange && (
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={(e) => { e.stopPropagation(); togglePopover('episode'); }}
+                onTouchEnd={(e) => e.stopPropagation()}
+                aria-label="Daftar episode"
+                aria-expanded={activePopover === 'episode'}
+                aria-haspopup="dialog"
+                className="player-icon-button"
+                title="Daftar episode"
+              >
+                <ListVideo className="size-5" />
+              </button>
+            )}
             {qualities.length > 0 && (
               <span className="player-quality-summary">
                 {activeQualityIndex === -1 ? `Otomatis${activeHlsHeight ? ` · ${activeHlsHeight}p` : ''}` : qualities[activeQualityIndex] ? `${qualities[activeQualityIndex]}p` : ''}
@@ -781,19 +835,9 @@ export function PlayerOverlay({
               Kualitas: {activeQualityIndex === -1 ? `Otomatis${activeHlsHeight ? ` · ${activeHlsHeight}p` : ''}` : qualities[activeQualityIndex] ? `${qualities[activeQualityIndex]}p` : ''}
             </button>
           )}
-          {isSeries && episodes.length > 0 && onSeasonChange && onEpisodeChange && (
-            <button type="button" onClick={() => togglePopover('episode')} className="player-option">
-              Pilih episode · S{activeSeason} E{activeEpisode}
-            </button>
-          )}
           {currentTime > 5 && (
             <button type="button" onClick={() => { onSeek(0); closePopover(); }} className="player-option">
               Putar dari awal
-            </button>
-          )}
-          {hasNextEpisode && onNextEpisode && (
-            <button type="button" onClick={() => { onNextEpisode(); closePopover(); }} className="player-option">
-              Putar episode selanjutnya
             </button>
           )}
           <div className="player-section">

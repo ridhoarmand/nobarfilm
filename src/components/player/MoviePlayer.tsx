@@ -568,6 +568,9 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  // Seperti Netflix: saat bar kontrol tampil, subtitle naik agar tidak tertimpa.
+  const [controlsShown, setControlsShown] = useState(false);
+  const cueLine = controlsShown ? Math.min(subtitlePosition, 66) : subtitlePosition;
   const [subtitleRem, subtitleRatio] = { sm: [1.05, 0.04], md: [1.25, 0.05], lg: [1.45, 0.06], xl: [1.7, 0.07] }[subtitleFontSize] ?? [1.25, 0.05];
   const subtitleFontCss = `max(${subtitleRem}rem, ${Math.round(playerHeight * subtitleRatio)}px)`;
 
@@ -653,7 +656,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
             for (let c = 0; c < track.cues.length; c++) {
               const cue = track.cues[c] as VTTCue;
               if (cue) {
-                cue.line = subtitlePosition;
+                cue.line = cueLine;
                 cue.snapToLines = false;
 
                 if (!originalCueTimesRef.current.has(cue)) {
@@ -677,7 +680,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         styleElToRemove.remove();
       }
     };
-  }, [activeSubtitleIndex, subtitles, subtitlePosition, subtitleFontCss, subtitleDelay, subtitleLoadCount, currentSrc]);
+  }, [activeSubtitleIndex, subtitles, cueLine, subtitleFontCss, subtitleDelay, subtitleLoadCount, currentSrc]);
 
   // Expose video DOM element to the ref
   useEffect(() => {
@@ -1144,6 +1147,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
       )}
 
       <PlayerOverlay
+        onControlsVisibleChange={setControlsShown}
         title={title}
         isPlaying={isPlaying}
         onTogglePlay={togglePlay}
