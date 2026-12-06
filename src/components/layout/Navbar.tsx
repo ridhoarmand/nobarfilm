@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Heart, Home, Loader2, Search, Star, X } from 'lucide-react';
+import { Heart, Home, Loader2, Search, Star, X, HardDriveDownload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -27,6 +27,7 @@ export function Navbar() {
     { href: '/', label: 'Beranda', icon: Home, active: pathname === '/' },
     { href: '/search', label: 'Cari', icon: Search, active: isSearchPage },
     { href: '/favorit', label: 'Favorit', icon: Heart, active: pathname.startsWith('/favorit') },
+    { href: '/unduhan', label: 'Unduhan', icon: HardDriveDownload, active: pathname.startsWith('/unduhan') },
   ];
 
   useEffect(() => {

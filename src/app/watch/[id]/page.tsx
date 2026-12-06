@@ -1,5 +1,6 @@
 'use client';
 
+import { isEnglishCaption, isIndonesianCaption, sortCaptions } from '@/lib/captions';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { keepPreviousData } from '@tanstack/react-query';
 import { clearCachedStreamData, useMovieBoxDetail, useMovieBoxPlaybackUrl, useMovieBoxPlayerMetadata } from '@/hooks/useMovieBox';
@@ -25,10 +26,6 @@ import type { OtherSubtitleContext, OtherSubtitleDownload, OtherSubtitleResult }
 type CustomSubtitle = { label: string; src: string; providerId?: string; mediaKey?: string };
 
 // Kode upstream: in_id (Indonesia), en. Jangan pakai includes('id'): "Hindi" ikut cocok.
-const isIndonesianCaption = (c: { lan?: string; lanName?: string }) =>
-  /^(in_id|id|ind)$/i.test(c.lan || '') || /indonesia/i.test(c.lanName || '');
-const isEnglishCaption = (c: { lan?: string; lanName?: string }) =>
-  /^en([_-]|$)/i.test(c.lan || '') || /english/i.test(c.lanName || '');
 
 function WatchContent() {
   const params = useParams();
@@ -336,11 +333,7 @@ function WatchContent() {
   }, [playbackData?.allDownloads, playerMetadata?.qualities]);
 
   // Semua bahasa ditampilkan: Indonesia dulu, lalu English, sisanya urut nama.
-  const filteredCaptions = useMemo(() => {
-    const rank = (c: { lan?: string; lanName?: string }) => (isIndonesianCaption(c) ? 0 : isEnglishCaption(c) ? 1 : 2);
-    return [...(playbackData?.captions || [])].sort((a, b) =>
-      rank(a) - rank(b) || (a.lanName || a.lan || '').localeCompare(b.lanName || b.lan || ''));
-  }, [playbackData?.captions]);
+  const filteredCaptions = useMemo(() => sortCaptions(playbackData?.captions || []), [playbackData?.captions]);
 
   const captionUrlsKey = useMemo(() => {
     return filteredCaptions.map((c) => c.url).join('|');

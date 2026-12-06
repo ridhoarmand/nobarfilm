@@ -15,7 +15,8 @@ export function ServiceWorkerRegistration() {
 
       if ('caches' in window) {
         caches.keys().then((keys) => {
-          keys.forEach((key) => caches.delete(key));
+          // Kecuali subtitle unduhan offline (src/lib/offline), yang bukan cache bundle.
+          keys.filter((key) => key !== 'nobarfilm-offline').forEach((key) => caches.delete(key));
         });
       }
 

@@ -1,261 +1,187 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { X, Download as DownloadIcon, Film, FileText } from 'lucide-react';
-import { useMovieBoxSources } from '@/hooks/useMovieBox';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { X, Download as DownloadIcon, HardDriveDownload } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useMovieBoxSources } from '@/hooks/useMovieBox';
+import { captionFileLang, sortCaptions } from '@/lib/captions';
+import { formatBytes, isOfflineSupported, saveOffline } from '@/lib/offline';
 
 interface DownloadModalProps {
   isOpen: boolean;
   onClose: () => void;
   subjectId: string;
   title: string;
+  poster?: string;
   subjectType?: number;
   releaseDate?: string;
   seasonNumber?: number;
   episodeNumber?: number;
 }
 
-export function DownloadModal({ isOpen, onClose, subjectId, title, subjectType, releaseDate, seasonNumber, episodeNumber }: DownloadModalProps) {
+function triggerDownload(href: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function DownloadModal({ isOpen, onClose, subjectId, title, poster, subjectType, releaseDate, seasonNumber, episodeNumber }: DownloadModalProps) {
   const [selectedQuality, setSelectedQuality] = useState(0);
+  // -1 = tanpa subtitle; null = belum dipilih (pakai pilihan otomatis).
   const [selectedSubtitle, setSelectedSubtitle] = useState<number | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [offlineSupported] = useState(isOfflineSupported);
 
-  const { data: sourcesData, isLoading } = useMovieBoxSources(subjectId, seasonNumber || 0, episodeNumber || 0, {
-    enabled: isOpen,
-  });
+  const { data: sourcesData, isLoading } = useMovieBoxSources(subjectId, seasonNumber || 0, episodeNumber || 0, { enabled: isOpen });
 
-  const downloads = sourcesData?.downloads || [];
-  const captions = sourcesData?.captions || [];
+  const downloads = useMemo(() => [...(sourcesData?.downloads || [])].sort((a, b) => b.resolution - a.resolution), [sourcesData?.downloads]);
+  // Urutan sama dengan player: Indonesia, English, lalu bahasa lain. Indonesia/English otomatis terpilih.
+  const captions = useMemo(() => sortCaptions(sourcesData?.captions || []), [sourcesData?.captions]);
+  const subtitleIndex = selectedSubtitle ?? (captions.length > 0 ? 0 : -1);
+  const caption = subtitleIndex >= 0 ? captions[subtitleIndex] : undefined;
+  const source = downloads[selectedQuality];
   const isSeries = subjectType === 2;
-
-  // Auto-select subtitle when captions are loaded
-  useEffect(() => {
-    if (isOpen && captions.length > 0 && selectedSubtitle === null) {
-      // Find Indonesian first, then English, then default to first
-      const idIndex = captions.findIndex(
-        (c) => (c.lanName || '').toLowerCase().includes('indonesia') || (c.lan || '').toLowerCase().includes('id')
-      );
-      queueMicrotask(() => {
-        if (idIndex !== -1) {
-          setSelectedSubtitle(idIndex);
-        } else {
-          const enIndex = captions.findIndex(
-            (c) => (c.lanName || '').toLowerCase().includes('english') || (c.lan || '').toLowerCase().includes('en')
-          );
-          if (enIndex !== -1) {
-            setSelectedSubtitle(enIndex);
-          } else {
-            setSelectedSubtitle(0);
-          }
-        }
-      });
-    }
-  }, [isOpen, captions, selectedSubtitle]);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isDownloading) {
-        onClose();
-      }
+      if (e.key === 'Escape' && !busy) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isDownloading, onClose]);
+  }, [isOpen, busy, onClose]);
 
   if (!isOpen) return null;
-  // Generate smart filename
-  const generateFilename = (type: 'video' | 'subtitle', subtitleLang?: string) => {
-    const cleanTitle = title.replace(/[<>:"/\\|?*]/g, ''); // Remove invalid chars
-    const year = releaseDate ? new Date(releaseDate).getFullYear() : '';
-    const quality = downloads[selectedQuality]?.resolution || 720;
 
-    if (isSeries && seasonNumber !== undefined && episodeNumber !== undefined) {
-      // Series format: "Series Title - S01E05 - 720p.mp4"
-      const season = String(seasonNumber).padStart(2, '0');
-      const episode = String(episodeNumber).padStart(2, '0');
-      const base = `${cleanTitle} - S${season}E${episode}`;
+  // Nama dasar sama untuk video dan subtitle, agar VLC / MX Player memasang subtitle otomatis.
+  const cleanTitle = title.replace(/[<>:"/\\|?*]/g, '');
+  const year = releaseDate ? new Date(releaseDate).getFullYear() : '';
+  const baseName = isSeries && seasonNumber !== undefined && episodeNumber !== undefined
+    ? `${cleanTitle} - S${String(seasonNumber).padStart(2, '0')}E${String(episodeNumber).padStart(2, '0')} - ${source?.resolution ?? 720}p`
+    : `${year ? `${cleanTitle} (${year})` : cleanTitle} - ${source?.resolution ?? 720}p`;
+  const videoName = `${baseName}.mp4`;
+  const subtitleName = caption ? `${baseName}.${captionFileLang(caption)}.srt` : null;
+  const size = Number(source?.size) || 0;
 
-      if (type === 'video') {
-        return `${base} - ${quality}p.mp4`;
-      } else {
-        return `${base} - ${quality}p - ${subtitleLang || 'Subtitle'}.srt`;
-      }
-    } else {
-      // Movie format: "Movie Title (2024) - 720p.mp4"
-      const base = year ? `${cleanTitle} (${year})` : cleanTitle;
-
-      if (type === 'video') {
-        return `${base} - ${quality}p.mp4`;
-      } else {
-        return `${base} - ${quality}p - ${subtitleLang || 'Subtitle'}.srt`;
-      }
-    }
-  };
-
-  const handleDownloadVideo = async () => {
-    const source = downloads[selectedQuality];
+  const handleDownloadFiles = () => {
     if (!source) return;
-
-    setIsDownloading(true);
-
-    try {
-      const filename = generateFilename('video');
-      const referer = `https://lok-lok.cc/spa/videoPlayPage/movies/${subjectId}`;
-      const streamUrl = `/api/proxy/video?url=${encodeURIComponent(source.url)}&filename=${encodeURIComponent(filename)}&referer=${encodeURIComponent(referer)}`;
-
-      // Direct browser download
-      const a = document.createElement('a');
-      a.href = streamUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      // Close modal immediately
-      toast.success(`Download started: ${filename}`, { duration: 4000 });
-      onClose();
-    } catch (error) {
-      console.error('❌ Download failed:', error);
-      toast.error(`Download failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setIsDownloading(false);
+    // Subtitle dulu (kecil), lalu video.
+    if (caption && subtitleName) {
+      triggerDownload(`/api/subtitle?url=${encodeURIComponent(caption.url)}&format=srt&filename=${encodeURIComponent(subtitleName)}`, subtitleName);
     }
+    const referer = `https://lok-lok.cc/spa/videoPlayPage/movies/${subjectId}`;
+    triggerDownload(`/api/proxy/video?url=${encodeURIComponent(source.url)}&filename=${encodeURIComponent(videoName)}&referer=${encodeURIComponent(referer)}`, videoName);
+    toast.success(caption ? 'Video dan subtitle mulai diunduh.' : 'Video mulai diunduh.');
+    onClose();
   };
 
-  const handleDownloadSubtitle = async () => {
-    if (selectedSubtitle === null) return;
-
-    const subtitle = captions[selectedSubtitle];
-    if (!subtitle) return;
-
-    setIsDownloading(true);
-
+  const handleSaveOffline = async () => {
+    if (!source) return;
+    setBusy(true);
     try {
-      const filename = generateFilename('subtitle', subtitle.lanName);
-      const subtitleUrl = `/api/subtitle?url=${encodeURIComponent(subtitle.url)}&format=srt&filename=${encodeURIComponent(filename)}`;
-
-      // Direct browser download
-      const a = document.createElement('a');
-      a.href = subtitleUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      // Close modal
-      toast.success(`Subtitle download started: ${filename}`, { duration: 4000 });
+      const result = await saveOffline({
+        subjectId,
+        season: seasonNumber || 0,
+        episode: episodeNumber || 0,
+        isSeries,
+        title: isSeries ? `${title} · S${seasonNumber} E${episodeNumber}` : title,
+        poster,
+        resolution: source.resolution,
+        size,
+        caption: caption ? { url: caption.url, label: caption.lanName || caption.lan } : undefined,
+      });
+      toast.success((t) => (
+        <span>
+          {result === 'updated' ? 'Sudah tersimpan offline, subtitle diperbarui.' : 'Menyimpan offline…'} <Link href="/unduhan" className="font-semibold underline" onClick={() => toast.dismiss(t.id)}>Lihat Unduhan</Link>
+        </span>
+      ));
       onClose();
-    } catch (error) {
-      console.error('❌ Subtitle download failed:', error);
-      toast.error(`Download failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan offline.');
     } finally {
-      setIsDownloading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
-      <div className="bg-zinc-900 border border-zinc-700 rounded-lg max-w-md w-full p-6 relative">
-        {/* Close Button */}
-        <button type="button" onClick={onClose} disabled={isDownloading} aria-label="Tutup" className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white transition disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-          <X className="w-5 h-5" aria-hidden="true" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
+      <div className="relative w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-6">
+        <button type="button" onClick={onClose} disabled={busy} aria-label="Tutup" className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-50">
+          <X className="size-5" aria-hidden="true" />
         </button>
 
-        {/* Title */}
-        <h2 id="download-modal-title" className="text-2xl font-bold text-white mb-2">Download Options</h2>
-        <p className="text-gray-400 text-sm mb-6">{title}</p>
+        <h2 id="download-modal-title" className="pr-10 text-xl font-bold text-white">Unduh</h2>
+        <p className="mb-5 text-sm text-zinc-400">
+          {title}{isSeries && seasonNumber !== undefined ? ` · S${seasonNumber} E${episodeNumber}` : ''}
+        </p>
 
         {isLoading ? (
-          <div className="text-center py-8 text-gray-400">Loading download options...</div>
+          <p role="status" className="py-8 text-center text-zinc-400">Memuat pilihan unduhan…</p>
+        ) : downloads.length === 0 ? (
+          <p className="py-8 text-center text-zinc-400">Belum ada file yang bisa diunduh untuk judul ini.</p>
         ) : (
-          <div className="space-y-6">
-            {/* Video Quality Selector */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                <Film className="w-4 h-4 inline mr-2" />
-                Video Quality
-              </label>
+          <div className="space-y-4">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-zinc-300">Kualitas</span>
               <select
                 value={selectedQuality}
-                onChange={(e) => setSelectedQuality(parseInt(e.target.value))}
-                disabled={isDownloading}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600 disabled:opacity-50"
+                onChange={(e) => setSelectedQuality(Number(e.target.value))}
+                disabled={busy}
+                className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white"
               >
-                {downloads.map((download, index) => {
-                  const sizeRaw = parseInt(download.size || '0', 10);
-                  const sizeDisplay = !isNaN(sizeRaw) && sizeRaw > 0 ? ` - ${(sizeRaw / 1024 / 1024).toFixed(2)} MB` : '';
-                  return (
-                    <option key={index} value={index}>
-                      {download.resolution}p{sizeDisplay}
-                    </option>
-                  );
-                })}
-              </select>
-              {downloads.length === 0 && <p className="text-gray-500 text-sm mt-2">No download options available</p>}
-              {/* Preview filename */}
-              {downloads.length > 0 && <p className="text-xs text-gray-500 mt-2">📝 File: {generateFilename('video')}</p>}
-            </div>
-
-            {/* Subtitle Selector */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                <FileText className="w-4 h-4 inline mr-2" />
-                Subtitle (Optional)
-              </label>
-              <select
-                value={selectedSubtitle ?? ''}
-                onChange={(e) => setSelectedSubtitle(e.target.value ? parseInt(e.target.value) : null)}
-                disabled={isDownloading}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600 disabled:opacity-50"
-              >
-                <option value="">No Subtitle</option>
-                {captions.map((caption, index) => (
-                  <option key={index} value={index}>
-                    {caption.lanName}
+                {downloads.map((d, i) => (
+                  <option key={d.id || i} value={i}>
+                    {d.resolution}p{Number(d.size) > 0 ? ` · ${formatBytes(Number(d.size))}` : ''}
                   </option>
                 ))}
               </select>
-              {/* Preview subtitle filename */}
-              {selectedSubtitle !== null && <p className="text-xs text-gray-500 mt-2">📝 File: {generateFilename('subtitle', captions[selectedSubtitle]?.lanName)}</p>}
-            </div>
+            </label>
 
-            {/* Download Buttons */}
-            <div className="space-y-3 pt-4">
-              <button
-                onClick={handleDownloadVideo}
-                disabled={downloads.length === 0 || isDownloading}
-                className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition"
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-zinc-300">Subtitle</span>
+              <select
+                value={subtitleIndex}
+                onChange={(e) => setSelectedSubtitle(Number(e.target.value))}
+                disabled={busy}
+                className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white"
               >
-                <DownloadIcon className="w-5 h-5" />
-                Download Video
-              </button>
+                <option value={-1}>Tanpa subtitle</option>
+                {captions.map((c, i) => (
+                  <option key={c.id || i} value={i}>{c.lanName || c.lan}</option>
+                ))}
+              </select>
+            </label>
 
-              {selectedSubtitle !== null && (
+            <div className="space-y-2 pt-2">
+              {offlineSupported && (
                 <button
-                  onClick={handleDownloadSubtitle}
-                  disabled={isDownloading}
-                  className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-zinc-700 hover:bg-zinc-600 disabled:opacity-50 text-white font-semibold rounded-lg transition"
+                  type="button"
+                  onClick={() => void handleSaveOffline()}
+                  disabled={busy}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:opacity-60"
                 >
-                  <FileText className="w-5 h-5" />
-                  Download Subtitle
+                  <HardDriveDownload className="size-5" aria-hidden="true" />
+                  {busy ? 'Menyiapkan…' : 'Simpan offline'}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={handleDownloadFiles}
+                disabled={busy}
+                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 font-semibold text-white disabled:opacity-60 ${offlineSupported ? 'bg-zinc-700 hover:bg-zinc-600' : 'bg-red-600 hover:bg-red-700'}`}
+              >
+                <DownloadIcon className="size-5" aria-hidden="true" />
+                Unduh file{caption ? ' + subtitle' : ''}
+              </button>
             </div>
 
-            {/* Info */}
-            <div className="bg-zinc-800/50 border border-zinc-700 rounded-lg p-3 text-xs text-gray-400">
-              <p className="mb-2">
-                💡 <strong>Tips:</strong>
-              </p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>Downloads will continue in the background</li>
-                <li>Check Download Manager (bottom-right) for progress</li>
-                <li>Filenames are auto-generated for easy organization</li>
-                <li>Video and subtitle will have matching names</li>
-                <li>Most players (VLC, MX Player) auto-load matching subtitles</li>
-              </ul>
-            </div>
+            <ul className="space-y-1.5 rounded-lg bg-zinc-800/60 p-3 text-xs leading-relaxed text-zinc-400">
+              {offlineSupported && <li><strong className="text-zinc-200">Simpan offline:</strong> tonton di menu Unduhan tanpa internet, lengkap dengan subtitle. Biarkan tab terbuka sampai selesai; bila terputus bisa dilanjutkan.</li>}
+              <li><strong className="text-zinc-200">Unduh file:</strong> video dan subtitle bernama sama ({subtitleName ?? videoName}), sehingga VLC / MX Player memasang subtitle otomatis.</li>
+            </ul>
           </div>
         )}
       </div>

@@ -3,7 +3,9 @@ importScripts('https://cdn.jsdelivr.net/npm/web-streams-polyfill@2.0.2/dist/pony
 importScripts('https://cdn.jsdelivr.net/npm/streamsaver@2.0.6/sw.js');
 
 // PWA Cache for offline support
-const CACHE_NAME = 'nobarfilm-v3';
+const CACHE_NAME = 'nobarfilm-v4';
+// Unduhan offline (subtitle + halaman /unduhan), dikelola src/lib/offline: jangan dihapus saat update.
+const OFFLINE_CACHE = 'nobarfilm-offline';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -25,7 +27,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          if (cacheName !== CACHE_NAME && cacheName !== OFFLINE_CACHE) {
             return caches.delete(cacheName);
           }
         })
@@ -56,8 +58,11 @@ self.addEventListener('fetch', (event) => {
   // Always prefer network for page navigations to avoid stale HTML/RSC payloads.
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => 
-        caches.match(event.request).then(r => r || caches.match('/'))
+      fetch(event.request).catch(() =>
+        caches.match(event.request, { ignoreSearch: true })
+          // Offline: halaman lain tidak bisa dimuat, arahkan ke Unduhan bila tersimpan.
+          .then((r) => r || caches.match('/unduhan'))
+          .then((r) => r || caches.match('/'))
       )
     );
     return;

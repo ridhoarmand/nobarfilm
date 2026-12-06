@@ -442,6 +442,7 @@ export default function DetailPage() {
           onClose={() => setIsDownloadModalOpen(false)}
           subjectId={subjectId}
           title={subject?.title || 'Unknown Movie'}
+          poster={subject?.cover?.url}
           subjectType={subject?.subjectType}
           releaseDate={subject?.releaseDate}
           seasonNumber={downloadParams.season}
