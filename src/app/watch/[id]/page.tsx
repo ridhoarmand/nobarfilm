@@ -4,6 +4,9 @@ import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { keepPreviousData } from '@tanstack/react-query';
 import { clearCachedStreamData, useMovieBoxDetail, useMovieBoxPlaybackUrl, useMovieBoxPlayerMetadata } from '@/hooks/useMovieBox';
 import { MoviePlayer } from '@/components/player/MoviePlayer';
+import { EpisodeList } from '@/components/player/EpisodePopover';
+import Link from 'next/link';
+import { getPreviousPath } from '@/components/layout/RouteTracker';
 import { useMovieBoxWatchHistory } from '@/hooks/useMovieBoxWatchHistory';
 import { useWatchParty } from '@/hooks/useWatchParty';
 import { useWatchPartyStore } from '@/stores/watchPartyStore';
@@ -255,33 +258,15 @@ function WatchContent() {
     };
   }, []);
 
-  const [activeEpisodeRange, setActiveEpisodeRange] = useState(0);
+  // Nomor episode bisa berlubang (mis. 1, 2, 4): ambil yang berikutnya di daftar, bukan +1.
+  const nextEpisodeNumber = isSeries ? availableEpisodes[availableEpisodes.indexOf(effectiveEpisode) + 1] : undefined;
+  const hasNextEpisode = typeof nextEpisodeNumber === 'number' && availableEpisodes.includes(effectiveEpisode);
 
-  const episodeChunks = useMemo(() => {
-    if (availableEpisodes.length <= 15) return [availableEpisodes];
-    const chunks = [];
-    const size = 25;
-    for (let i = 0; i < availableEpisodes.length; i += size) {
-      chunks.push(availableEpisodes.slice(i, i + size));
-    }
-    return chunks;
-  }, [availableEpisodes]);
-
-  useEffect(() => {
-    if (episodeChunks.length > 1 && effectiveEpisode) {
-      const idx = episodeChunks.findIndex((chunk) => chunk.includes(effectiveEpisode));
-      if (idx !== -1) {
-        queueMicrotask(() => {
-          setActiveEpisodeRange(idx);
-        });
-      }
-    }
-  }, [effectiveEpisode, episodeChunks]);
-
-  const audioIndex = useMemo(() => {
-    const idx = audioOptions.findIndex((opt) => opt.code === subjectId);
-    return idx !== -1 ? idx : 0;
-  }, [audioOptions, subjectId]);
+  // Menjelang akhir (kredit): muat data episode berikutnya lebih dulu agar pindah episode tidak menunggu.
+  const [isNearEnd, setIsNearEnd] = useState(false);
+  const prefetchNext = isNearEnd && hasNextEpisode && !(isInParty && !isHost);
+  useMovieBoxPlayerMetadata(subjectId, effectiveSeason, nextEpisodeNumber, { enabled: prefetchNext });
+  useMovieBoxPlaybackUrl(subjectId, effectiveSeason, nextEpisodeNumber, qualityIndex, { enabled: prefetchNext });
 
   const handleAudioChange = useCallback((newSubjectId: string) => {
     if (newSubjectId === subjectId) return;
@@ -627,6 +612,8 @@ function WatchContent() {
   const handleProgress = useCallback(
     (time: number, duration: number) => {
       lastProgressRef.current = { time, duration };
+      // 90 dtk: sedikit sebelum tombol "Episode berikutnya" muncul (60 dtk terakhir).
+      setIsNearEnd(duration > 0 && duration - time < 90);
       // Bypass upstream watch history sync when in party mode
       if (!isInParty && time > 3 && duration > 0) {
         saveProgress(time, duration);
@@ -727,12 +714,6 @@ function WatchContent() {
   const genres = subject?.genre ? subject.genre.split(',').map((g) => g.trim()).filter(Boolean) : [];
   const releaseYear = subject?.releaseDate ? new Date(subject.releaseDate).getFullYear() : null;
   const displayTitle = isSeries ? `${subject?.title} · S${effectiveSeason} E${effectiveEpisode}` : subject?.title;
-  const directors = subject?.staffList?.filter((s) => s.staffType === 1) ?? [];
-  const cast = subject?.staffList?.filter((s) => s.staffType === 2).slice(0, 6) ?? [];
-
-  // Nomor episode bisa berlubang (mis. 1, 2, 4): ambil yang berikutnya di daftar, bukan +1.
-  const nextEpisodeNumber = isSeries ? availableEpisodes[availableEpisodes.indexOf(effectiveEpisode) + 1] : undefined;
-  const hasNextEpisode = typeof nextEpisodeNumber === 'number' && availableEpisodes.includes(effectiveEpisode);
 
   const handleNextEpisode = () => {
     if (!hasNextEpisode) return;
@@ -749,6 +730,27 @@ function WatchContent() {
     if (partyParam) params.set('party', partyParam);
     if (typeof effectiveSeason === 'number') params.set('season', String(effectiveSeason));
     params.set('episode', String(nextEp));
+    router.replace(`/watch/${subjectId}?${params.toString()}`);
+  };
+
+  // Ganti musim/episode dari panel player atau daftar episode di bawahnya.
+  const goToEpisode = (nextSeason: number, nextEpisode: number) => {
+    if (isInParty && !isHost) {
+      toast('Hanya Host yang dapat mengganti episode', { icon: '👑' });
+      return;
+    }
+    const { time, duration } = lastProgressRef.current;
+    if (!isInParty && time > 3 && duration > 0) {
+      saveProgressSync(time, duration);
+    }
+    lastProgressRef.current = { time: 0, duration: 0 };
+    if (isInParty && isHost) {
+      changeMedia(subjectId, nextSeason, nextEpisode, subject?.title || '');
+    }
+    const params = new URLSearchParams();
+    if (partyParam) params.set('party', partyParam);
+    params.set('season', String(nextSeason));
+    params.set('episode', String(nextEpisode));
     router.replace(`/watch/${subjectId}?${params.toString()}`);
   };
 
@@ -826,53 +828,18 @@ function WatchContent() {
             episodes={availableEpisodes}
             activeSeason={effectiveSeason}
             activeEpisode={effectiveEpisode}
-            onSeasonChange={(s: number) => {
-              if (isInParty && !isHost) {
-                toast('Hanya Host yang dapat mengganti season', { icon: '👑' });
-                return;
-              }
-              const { time, duration } = lastProgressRef.current;
-              if (!isInParty && time > 3 && duration > 0) {
-                saveProgressSync(time, duration);
-              }
-              lastProgressRef.current = { time: 0, duration: 0 };
-                        if (isInParty && isHost) {
-                changeMedia(subjectId, s, 1, subject?.title || '');
-              }
-              const params = new URLSearchParams();
-              if (partyParam) params.set('party', partyParam);
-              params.set('season', String(s));
-              params.set('episode', '1');
-              router.replace(`/watch/${subjectId}?${params.toString()}`);
-            }}
-            onEpisodeChange={(e: number) => {
-              if (isInParty && !isHost) {
-                toast('Hanya Host yang dapat mengganti episode', { icon: '👑' });
-                return;
-              }
-              const { time, duration } = lastProgressRef.current;
-              if (!isInParty && time > 3 && duration > 0) {
-                saveProgressSync(time, duration);
-              }
-              lastProgressRef.current = { time: 0, duration: 0 };
-                        if (isInParty && isHost) {
-                changeMedia(subjectId, effectiveSeason, e, subject?.title || '');
-              }
-              const params = new URLSearchParams();
-              if (partyParam) params.set('party', partyParam);
-              if (typeof effectiveSeason === 'number') params.set('season', String(effectiveSeason));
-              params.set('episode', String(e));
-              router.replace(`/watch/${subjectId}?${params.toString()}`);
-            }}
+            onSeasonChange={(s: number) => goToEpisode(s, 1)}
+            onEpisodeChange={(e: number) => goToEpisode(effectiveSeason, e)}
             onBack={() => {
               const { time, duration } = lastProgressRef.current;
               if (!isInParty && time > 3 && duration > 0) {
                 saveProgressSync(time, duration);
               }
-              if (typeof window !== 'undefined' && window.history.length > 1) {
+              // Kembali selalu ke detail judul (daftar episode), juga bila datang dari beranda/riwayat.
+              if (getPreviousPath() === `/${subjectId}`) {
                 router.back();
               } else {
-                router.push(`/${subjectId}`);
+                router.replace(`/${subjectId}`);
               }
             }}
             isInParty={isInParty}
@@ -919,7 +886,9 @@ function WatchContent() {
         {/* Header & Badges */}
         <div>
           <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
-            {subject?.title}
+            <Link href={`/${subjectId}`} className="hover:underline focus-visible:underline">
+              {subject?.title}
+            </Link>
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-zinc-400">
             {releaseYear && <span>{releaseYear}</span>}
@@ -932,6 +901,19 @@ function WatchContent() {
           </div>
         </div>
 
+        {isSeries && availableEpisodes.length > 0 && (
+          <section aria-labelledby="episode-list-heading" className="space-y-3">
+            <h2 id="episode-list-heading" className="font-bold text-sm text-zinc-200 uppercase tracking-wider">Episode</h2>
+            <EpisodeList
+              seasons={availableSeasons}
+              episodes={availableEpisodes}
+              activeSeason={effectiveSeason}
+              activeEpisode={effectiveEpisode}
+              onSeasonChange={(s) => goToEpisode(s, 1)}
+              onEpisodeChange={(e) => goToEpisode(effectiveSeason, e)}
+            />
+          </section>
+        )}
 
         {/* Synopsis & Translation */}
         {subject?.description && (

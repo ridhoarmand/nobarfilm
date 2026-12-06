@@ -101,6 +101,7 @@ function MovieSearchContent() {
                 <input
                   id="catalogue-search"
                   name="q"
+                  autoFocus={!query}
                   type="search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}

@@ -559,14 +559,17 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     }
   };
 
-  const getFontSizeRem = (size: 'sm' | 'md' | 'lg' | 'xl') => {
-    switch (size) {
-      case 'sm': return '1.05rem';
-      case 'lg': return '1.45rem';
-      case 'xl': return '1.7rem';
-      default: return '1.25rem';
-    }
-  };
+  // Ukuran subtitle mengikuti tinggi player (TV/fullscreen), dengan batas bawah rem untuk HP.
+  const [playerHeight, setPlayerHeight] = useState(0);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setPlayerHeight(Math.round(entry.contentRect.height / 20) * 20));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const [subtitleRem, subtitleRatio] = { sm: [1.05, 0.04], md: [1.25, 0.05], lg: [1.45, 0.06], xl: [1.7, 0.07] }[subtitleFontSize] ?? [1.25, 0.05];
+  const subtitleFontCss = `max(${subtitleRem}rem, ${Math.round(playerHeight * subtitleRatio)}px)`;
 
   // Ref to preserve original VTTCue timing before delay offset
   const originalCueTimesRef = useRef<WeakMap<VTTCue, { start: number; end: number }>>(new WeakMap());
@@ -614,7 +617,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
 
     styleEl.innerHTML = `
       video::cue {
-        font-size: ${getFontSizeRem(subtitleFontSize)} !important;
+        font-size: ${subtitleFontCss} !important;
         line-height: 1.4 !important;
         background-color: transparent !important;
         background: transparent !important;
@@ -674,7 +677,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         styleElToRemove.remove();
       }
     };
-  }, [activeSubtitleIndex, subtitles, subtitlePosition, subtitleFontSize, subtitleDelay, subtitleLoadCount, currentSrc]);
+  }, [activeSubtitleIndex, subtitles, subtitlePosition, subtitleFontCss, subtitleDelay, subtitleLoadCount, currentSrc]);
 
   // Expose video DOM element to the ref
   useEffect(() => {
@@ -763,6 +766,33 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     setCurrentTime(targetTime);
     if (isInParty && onPartySeek) onPartySeek(targetTime);
   }, [isInParty, onPartySeek, isPositionBuffered]);
+
+  // Media Session: judul/poster + tombol di notifikasi, layar kunci, headset, dan tombol media keyboard.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({ title: title || 'NobarFilm', artwork: poster ? [{ src: poster }] : [] });
+    const seekBy = (delta: number) => {
+      const video = videoRef.current;
+      if (video) handleSeek(Math.max(0, Math.min(video.duration || Infinity, video.currentTime + delta)));
+    };
+    const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ['play', () => { if (videoRef.current?.paused) togglePlay(); }],
+      ['pause', () => { if (videoRef.current && !videoRef.current.paused) togglePlay(); }],
+      ['seekbackward', (d) => seekBy(-(d.seekOffset || 10))],
+      ['seekforward', (d) => seekBy(d.seekOffset || 10)],
+      ['seekto', (d) => { if (d.seekTime != null) handleSeek(d.seekTime); }],
+      ['nexttrack', hasNextEpisode && onNextEpisode ? () => onNextEpisode() : null],
+    ];
+    for (const [action, handler] of handlers) {
+      try { session.setActionHandler(action, handler); } catch { /* aksi tidak didukung browser ini */ }
+    }
+    return () => {
+      for (const [action] of handlers) {
+        try { session.setActionHandler(action, null); } catch { /* idem */ }
+      }
+    };
+  }, [title, poster, togglePlay, handleSeek, hasNextEpisode, onNextEpisode]);
 
   const handleVolumeChange = useCallback((newVol: number) => {
     const video = videoRef.current;

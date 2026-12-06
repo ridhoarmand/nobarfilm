@@ -218,6 +218,15 @@ body:has(.mobile-navigation) {
   font-weight: 500;
 }
 
+.player-shell .player-title-button {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.player-shell .player-title-button:hover { background: rgb(255 255 255 / 0.1); }
+
 .player-shell .player-footer {
   padding-top: 20px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
@@ -355,12 +364,6 @@ body:has(.mobile-navigation) {
 
 .player-shell .player-option[aria-pressed="true"] svg {
   color: #f87171;
-}
-
-.player-shell .player-episode-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
-  gap: 8px;
 }
 
 .player-shell button:disabled {

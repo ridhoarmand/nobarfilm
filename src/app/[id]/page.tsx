@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMovieBoxDetail } from '@/hooks/useMovieBox';
 import { useWatchlist } from '@/hooks/useWatchlist';
+import { useContinueWatching } from '@/hooks/useContinueWatching';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { CastList } from '@/components/detail/CastList';
@@ -20,6 +21,8 @@ export default function DetailPage() {
   const router = useRouter();
   const subjectId = params.id as string;
   const { toggleWatchlist, isInWatchlist } = useWatchlist();
+  const { data: continueItems } = useContinueWatching();
+  const resumeItem = continueItems?.find((item) => item.subject_id === subjectId);
 
   const activeRoomCode = useWatchPartyStore((s) => s.roomCode);
   const isRoomHost = useWatchPartyStore((s) => s.isHost);
@@ -149,7 +152,13 @@ export default function DetailPage() {
   const isBookmarked = isInWatchlist(subjectId);
 
   const firstSeason = resource?.seasons?.find((season) => season.se > 0)?.se || 1;
-  const watchUrl = isMovie ? `/watch/${subjectId}` : `/watch/${subjectId}?season=${firstSeason}&episode=1`;
+  // Serial yang sudah ditonton: lanjut ke episode terakhir, bukan mulai dari S1 E1.
+  const resumeSeason = isSeries && resumeItem ? resumeItem.current_season || firstSeason : null;
+  const watchUrl = isMovie
+    ? `/watch/${subjectId}`
+    : resumeSeason
+      ? `/watch/${subjectId}?season=${resumeSeason}&episode=${resumeItem!.current_episode || 1}`
+      : `/watch/${subjectId}?season=${firstSeason}&episode=1`;
 
   const handleShare = async () => {
     if (typeof window === 'undefined') return;
@@ -257,7 +266,7 @@ export default function DetailPage() {
                           className="min-h-12 min-w-0 flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors shadow-lg text-sm sm:text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
                           <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
-                          <span>Tonton</span>
+                          <span>{resumeSeason ? `Lanjutkan S${resumeSeason} E${resumeItem!.current_episode || 1}` : resumeItem ? 'Lanjutkan' : 'Tonton'}</span>
                         </Link>
 
                         <button

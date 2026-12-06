@@ -288,6 +288,15 @@ export function PlayerOverlay({
     return () => clearTimeout(timer);
   }, [hasControlFocus, isPlaying, activePopover, isLocked, keyTick, hideControlsNow]);
 
+  // Tawarkan episode berikutnya sejak 60 dtk terakhir (kredit), hitung mundur 10 dtk terakhir.
+  const remaining = duration - currentTime;
+  const showNextBanner = isSeries && hasNextEpisode && !!onNextEpisode && autoNextEnabled && !stopAtEnd && duration > 0 && remaining <= 60 && remaining > 0 && isPlaying && !isLocked;
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Remote: fokus langsung ke tombolnya, cukup tekan OK.
+    if (showNextBanner && document.documentElement.dataset.inputMode === 'remote') nextButtonRef.current?.focus({ preventScroll: true });
+  }, [showNextBanner]);
+
   const subtitleSearchFocusRef = useRef(false);
 
   useEffect(() => {
@@ -421,7 +430,9 @@ export function PlayerOverlay({
   return (
     <div
       ref={overlayRef}
-      onFocusCapture={() => {
+      onFocusCapture={(e) => {
+        // Banner episode berikutnya berdiri sendiri: jangan munculkan seluruh kontrol saat kredit.
+        if ((e.target as HTMLElement).closest('.player-next-banner')) return;
         setHasControlFocus(keyboardFocusRef.current);
         if (keyboardFocusRef.current) keepControlsVisible();
       }}
@@ -521,11 +532,11 @@ export function PlayerOverlay({
         </div>
       )}
 
-      {isSeries && hasNextEpisode && onNextEpisode && autoNextEnabled && !stopAtEnd && duration > 0 && duration - currentTime <= 8 && duration - currentTime > 0 && isPlaying && !isLocked && (
+      {showNextBanner && (
         <div className="player-next-banner pointer-events-auto">
           <div className="flex flex-col items-end gap-2 bg-black/85 p-3 rounded-lg">
             <span className="text-sm text-zinc-200">
-              Episode selanjutnya dalam <span className="font-bold text-white">{Math.ceil(duration - currentTime)}s</span>
+              {remaining > 10 ? 'Lewati kredit?' : <>Episode selanjutnya dalam <span className="font-bold text-white">{Math.ceil(remaining)}s</span></>}
             </span>
             <div className="flex items-center gap-2 mt-1">
               <button
@@ -540,13 +551,14 @@ export function PlayerOverlay({
               </button>
               <button
                 type="button"
+                ref={nextButtonRef}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (onNextEpisode) onNextEpisode();
                 }}
                 className="player-icon-button px-3"
               >
-                Putar sekarang
+                Episode berikutnya
               </button>
             </div>
           </div>
@@ -562,7 +574,14 @@ export function PlayerOverlay({
             <ArrowLeft className="size-5" />
           </button>
         )}
-        {title && <h2 className="player-title" title={title}>{title}</h2>}
+        {title && (isSeries && onSeasonChange && onEpisodeChange ? (
+          // Judul serial membuka daftar episode: jalan pintas paling cepat di remote TV.
+          <button type="button" data-interactive="true" onClick={(e) => { e.stopPropagation(); togglePopover('episode'); }} className="player-title player-title-button" title={`${title} · Pilih episode`} aria-label={`${title}, pilih episode`}>
+            {title}
+          </button>
+        ) : (
+          <h2 className="player-title" title={title}>{title}</h2>
+        ))}
         <div className="ml-auto shrink-0" data-interactive="true" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
           {partySlot}
         </div>

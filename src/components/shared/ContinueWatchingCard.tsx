@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { ContinueWatchingItem } from '@/types/watch-history';
 import { Play, X } from 'lucide-react';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 
 interface ContinueWatchingCardProps {
   item: ContinueWatchingItem;
@@ -57,6 +58,23 @@ export function ContinueWatchingCard({ item, onRemove }: ContinueWatchingCardPro
             localStorage.setItem('nobarfilm_watch_history', JSON.stringify(items));
             window.dispatchEvent(new CustomEvent('nobarfilm_watch_history_updated'));
             window.dispatchEvent(new Event('storage'));
+            // Tombol X mudah tersentuh saat menggeser baris: beri kesempatan membatalkan.
+            toast((t) => (
+              <span className="flex items-center gap-3">
+                Dihapus dari Lanjutkan Menonton
+                <button
+                  type="button"
+                  className="min-h-11 rounded-lg px-3 font-semibold text-red-400 hover:bg-white/10"
+                  onClick={() => {
+                    localStorage.setItem('nobarfilm_watch_history', historyJson);
+                    window.dispatchEvent(new CustomEvent('nobarfilm_watch_history_updated'));
+                    toast.dismiss(t.id);
+                  }}
+                >
+                  Urungkan
+                </button>
+              </span>
+            ), { duration: 6000 });
           } catch (err) {
             console.error('Failed to update localStorage history:', err);
           }
