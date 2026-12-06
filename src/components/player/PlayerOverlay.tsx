@@ -71,6 +71,8 @@ export interface PlayerOverlayProps {
   onSelectSubtitle?: (index: number | null) => void;
   subtitleDelay?: number;
   onDelayChange?: (delay: number) => void;
+  /** Spinner buffering tampil di tengah; tombol tengah HP disembunyikan agar tidak bertumpuk. */
+  isBuffering?: boolean;
   subtitlePosition?: number;
   onPositionChange?: (pos: number) => void;
   subtitleFontSize?: 'sm' | 'md' | 'lg' | 'xl';
@@ -137,6 +139,7 @@ export function PlayerOverlay({
   onSelectSubtitle,
   subtitleDelay = 0,
   onDelayChange,
+  isBuffering = false,
   subtitlePosition = 75,
   onPositionChange,
   subtitleFontSize = 'md',
@@ -598,7 +601,7 @@ export function PlayerOverlay({
       </div>
 
       {/* HP (layar sentuh): tombol besar di tengah seperti aplikasi streaming. Tidak untuk remote TV. */}
-      {isMobile && showBottomBar && activePopover === null && !isRemote && (
+      {isMobile && showBottomBar && activePopover === null && !isRemote && !isBuffering && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center gap-8">
           {[-10, 0, 10].map((delta) => (
             <button

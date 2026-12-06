@@ -439,10 +439,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         if (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
           const videoEl = videoRef.current;
           if (videoEl && !videoEl.paused) {
-            const isBuffered = isPositionBuffered(videoEl.currentTime);
-            if (!isBuffered) {
-              setIsBuffering(true);
-            }
+            if (videoEl.readyState < 3) setIsBuffering(true);
           }
           return;
         }
@@ -1007,16 +1004,12 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
         onWaiting={() => {
           const video = videoRef.current;
           if (!video) return;
-          const isBuffered = isPositionBuffered(video.currentTime);
-          if (isBuffered) {
-            // Already in buffer (instant micro-decode), do NOT show spinner or broadcast buffering
-            return;
-          }
-
+          // readyState < HAVE_FUTURE_DATA = browser benar-benar kehabisan data. Cek posisi buffer saja
+          // meleset saat macet di tepi buffer, sehingga spinner tidak pernah tampil.
           if (waitingDebounceTimerRef.current) clearTimeout(waitingDebounceTimerRef.current);
           waitingDebounceTimerRef.current = setTimeout(() => {
             const v = videoRef.current;
-            if (v && !isPositionBuffered(v.currentTime) && !v.paused) {
+            if (v && v.readyState < 3 && !v.paused) {
               setIsBuffering(true);
               if (isInParty && onPartyBuffering) onPartyBuffering(true);
             }
@@ -1092,6 +1085,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
           const now = video.currentTime;
           setCurrentTime((prev) => (Math.floor(prev) === Math.floor(now) ? prev : now));
           setDuration(video.duration || 0);
+          if (video.readyState >= 3) setIsBuffering(false);
           if (video.buffered.length > 0) {
             const end = Math.floor(video.buffered.end(video.buffered.length - 1));
             setBuffered((prev) => (Math.floor(prev) === end ? prev : end));
@@ -1134,9 +1128,9 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
 
       {isBuffering && !hasVideoError && (
         <div className="absolute inset-0 z-35 pointer-events-none flex items-center justify-center">
-          <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-lg bg-black/85 px-4 py-3 text-sm text-white">
-            <span aria-hidden="true" className="h-5 w-5 rounded-full border-2 border-zinc-500 border-t-white animate-spin" />
-            <span>Memuat video…</span>
+          <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 text-sm font-medium text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">
+            <span aria-hidden="true" className="size-14 rounded-full border-4 border-white/25 border-t-red-500 animate-spin drop-shadow" />
+            <span>Memuat…</span>
           </div>
         </div>
       )}
@@ -1181,6 +1175,7 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
 
       <PlayerOverlay
         onControlsVisibleChange={setControlsShown}
+        isBuffering={isBuffering && !hasVideoError}
         title={title}
         isPlaying={isPlaying}
         onTogglePlay={togglePlay}
