@@ -862,10 +862,6 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
     handleBrightnessChange(1.0);
   }, [handleBrightnessChange]);
 
-  // Sekali per episode: kalau pengguna keluar dari layar penuh, jangan dipaksa lagi.
-  const autoFullscreenDoneRef = useRef(false);
-  useEffect(() => { autoFullscreenDoneRef.current = false; }, [currentSrc]);
-
   const toggleFullscreen = () => {
     const container = containerRef.current;
     const video = videoRef.current;
@@ -944,14 +940,6 @@ export const MoviePlayer = forwardRef<HTMLVideoElement, MoviePlayerProps>(({
   return (
     <div
       ref={containerRef}
-      // HP tegak: sentuhan pertama di player langsung layar penuh landscape (seperti aplikasi streaming).
-      // Browser hanya mengizinkan layar penuh dari gestur pengguna, jadi tidak bisa saat video mulai sendiri.
-      onPointerUpCapture={(e) => {
-        if (autoFullscreenDoneRef.current || e.pointerType !== 'touch' || checkIsFullscreen()) return;
-        if (!window.matchMedia('(orientation: portrait)').matches) return;
-        autoFullscreenDoneRef.current = true;
-        toggleFullscreen();
-      }}
       data-player-shortcuts
       className="player-shell relative w-full h-full min-w-0 bg-black group/player flex items-center justify-center [&_button]:min-h-11 [&_button]:min-w-11"
     >

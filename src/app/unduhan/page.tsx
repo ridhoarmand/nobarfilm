@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { HardDriveDownload, Pause, Play, RotateCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -22,19 +22,24 @@ const STATUS_TEXT: Record<OfflineItem['status'], string> = {
 function OfflinePlayer({ item, onClose }: { item: OfflineItem; onClose: () => void }) {
   const [media, setMedia] = useState<{ video: string; subtitle: string | null } | null>(null);
   const lastSaved = useRef(0);
+  // Sekali per item: posisi tonton yang disimpan tiap 5 dtk me-render ulang halaman,
+  // dan tidak boleh membuat ulang blob URL (video dimuat ulang = putus-putus).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+  const [startAt] = useState(item.lastTime);
 
   useEffect(() => {
     let urls: { video: string; subtitle: string | null } | null = null;
     getOfflinePlayback(item.key)
       .then((result) => { urls = result; setMedia(result); })
-      .catch(() => { toast.error('File unduhan tidak ditemukan. Coba unduh ulang.'); onClose(); });
+      .catch(() => { toast.error('File unduhan tidak ditemukan. Coba unduh ulang.'); onCloseRef.current(); });
     return () => {
       if (urls) {
         URL.revokeObjectURL(urls.video);
         if (urls.subtitle) URL.revokeObjectURL(urls.subtitle);
       }
     };
-  }, [item.key, onClose]);
+  }, [item.key]);
 
   return (
     <div className="w-full bg-black h-[clamp(300px,56.25vw,540px)] lg:h-[80dvh] max-h-dvh [@media(orientation:landscape)_and_(max-height:500px)]:h-dvh">
@@ -45,7 +50,7 @@ function OfflinePlayer({ item, onClose }: { item: OfflineItem; onClose: () => vo
           title={item.title}
           poster={item.poster}
           autoPlay
-          initialTime={item.lastTime}
+          initialTime={startAt}
           subtitles={media.subtitle ? [{ kind: 'subtitles', label: item.subtitleLabel || 'Subtitle', srcLang: 'id', src: media.subtitle, default: true }] : []}
           activeSubtitleIndex={media.subtitle ? 0 : null}
           onBack={onClose}
@@ -68,6 +73,7 @@ export default function UnduhanPage() {
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [usage, setUsage] = useState<string | null>(null);
   const playing = items.find((i) => i.key === playingKey && i.status === 'done');
+  const closePlayer = useCallback(() => setPlayingKey(null), []);
 
   useEffect(() => {
     void cacheOfflineShell();
@@ -93,7 +99,7 @@ export default function UnduhanPage() {
     <>
       {!playing && <Navbar />}
       <main id="main-content" className={`${playing ? '' : 'page-content'} min-h-screen bg-[#141414]`}>
-        {playing && <OfflinePlayer key={playing.key} item={playing} onClose={() => setPlayingKey(null)} />}
+        {playing && <OfflinePlayer key={playing.key} item={playing} onClose={closePlayer} />}
         <div className="content-container py-8 sm:py-10">
           <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Unduhan</h1>
           <p className="mt-1 text-sm text-zinc-400">
