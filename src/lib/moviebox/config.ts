@@ -15,6 +15,7 @@ export const WEB_BFF_HOSTS: readonly string[] = (process.env.MOVIEBOX_WEB_BFF_HO
   .map((h) => h.trim())
   .filter(Boolean);
 export const WEB_REFERER_ORIGIN = process.env.MOVIEBOX_WEB_REFERER_ORIGIN || 'https://officialmoviebox.com';
+export const PLAY_REFERER_ORIGIN = 'https://lok-lok.cc';
 // Probe-verified (.omo/evidence/host-referer-matrix.md): the prefix is mandatory on EVERY
 // host (missing prefix = 404) and subject/search requires the h5 referer.
 export const H5_PATH_PREFIX = '/wefeed-h5api-bff';

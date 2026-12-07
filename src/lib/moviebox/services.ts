@@ -17,6 +17,7 @@ import {
 import {
   ALLOWED_SUBJECT_TYPES,
   WEB_REFERER_ORIGIN,
+  PLAY_REFERER_ORIGIN,
   H5_PATH_PREFIX,
   H5_SEARCH_REFERER,
   H5_CATALOG_REFERER,
@@ -68,9 +69,10 @@ const HOMEPAGE_SECTIONS: Array<{ title: string; filter: { tabId: number; classif
 const RANKING_KEYWORD = 'trending';
 
 // Load-bearing referer shape (.omo/evidence/host-referer-matrix.md rows 5-7): /movies/ +
-// type=/movie/detail + EMPTY detailSe/detailEp on the WEB_REFERER_ORIGIN host.
+// type=/movie/detail + EMPTY detailSe/detailEp. Since Dec 2026 /subject/play answers
+// 403 PLAY_V2_REQUIRED for the officialmoviebox.com origin, so play uses PLAY_REFERER_ORIGIN.
 function movieReferer(subjectId: string, detailPath: string): string {
-  return `${WEB_REFERER_ORIGIN}/movies/${detailPath}?id=${subjectId}&type=/movie/detail&detailSe=&detailEp=`;
+  return `${PLAY_REFERER_ORIGIN}/movies/${detailPath}?id=${subjectId}&type=/movie/detail&detailSe=&detailEp=`;
 }
 
 function toSubjects(raw: any): Subject[] {
