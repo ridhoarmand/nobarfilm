@@ -204,8 +204,13 @@ body:has(.mobile-navigation) {
   align-items: center;
   gap: 4px;
   padding-top: max(12px, env(safe-area-inset-top));
-  padding-bottom: 24px;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 85%) 0, rgb(0 0 0 / 85%) calc(100% - 20px), transparent 100%);
+  padding-bottom: 8px;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 60%), rgb(0 0 0 / 25%) 60%, transparent);
+}
+
+/* Latar tipis: bayangan kecil menjaga teks/ikon terbaca di adegan terang. */
+.player-shell :is(.player-header, .player-footer) :is(svg, .player-title, .player-time, .player-quality-button, .player-audio-label) {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
 }
 
 .player-shell .player-title {
@@ -228,9 +233,9 @@ body:has(.mobile-navigation) {
 .player-shell .player-title-button:hover { background: rgb(255 255 255 / 0.1); }
 
 .player-shell .player-footer {
-  padding-top: 20px;
+  padding-top: 4px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgb(0 0 0 / 85%) 0, rgb(0 0 0 / 85%) calc(100% - 20px), transparent 100%);
+  background: linear-gradient(to top, rgb(0 0 0 / 60%), rgb(0 0 0 / 25%) 60%, transparent);
 }
 
 .player-shell .player-control-row,
@@ -308,14 +313,15 @@ body:has(.mobile-navigation) {
   right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 50;
-  width: min(360px, calc(100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))));
+  width: min(320px, calc(100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))));
   max-height: calc(100% - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px;
-  border: 1px solid #3f3f46;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 12px;
-  background: #09090b;
+  background: rgb(16 16 18 / 82%);
+  backdrop-filter: blur(16px);
   color: #fafafa;
   font-size: 14px;
   pointer-events: auto;
@@ -323,7 +329,7 @@ body:has(.mobile-navigation) {
 
 .player-shell .player-panel-header {
   position: sticky;
-  top: -16px;
+  top: -12px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -331,14 +337,14 @@ body:has(.mobile-navigation) {
   gap: 8px;
   margin-bottom: 12px;
   padding-block: 4px 8px;
-  border-bottom: 1px solid #3f3f46;
-  background: #09090b;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(16 16 18 / 92%);
 }
 
 .player-shell .player-section {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #3f3f46;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 10%);
 }
 
 .player-shell .player-option {
@@ -359,12 +365,12 @@ body:has(.mobile-navigation) {
 }
 
 .player-shell .player-option:hover {
-  background: #27272a;
+  background: rgb(255 255 255 / 8%);
   color: #fff;
 }
 
 .player-shell .player-option[aria-pressed="true"] {
-  background: #27272a;
+  background: rgb(255 255 255 / 10%);
   color: #fafafa;
 }
 
@@ -389,10 +395,10 @@ body:has(.mobile-navigation) {
   }
   .player-shell .player-header {
     gap: 8px;
-    padding-top: max(20px, env(safe-area-inset-top));
+    padding-top: max(14px, env(safe-area-inset-top));
   }
   .player-shell .player-footer {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
   .player-shell .player-title { font-size: 16px; }
   .player-shell .player-control-row,
@@ -415,6 +421,7 @@ body:has(.mobile-navigation) {
   .player-shell .player-title-button { min-height: 40px; }
   .player-shell .player-option { min-height: 40px; font-size: 13px; }
   .player-shell .player-panel { font-size: 13px; }
+  .player-shell .player-progress { height: 32px; }
 }
 
 /* Dipakai dengan remote (TV, ditonton jauh; sering melapor lebar 960 px): kontrol diperbesar. */

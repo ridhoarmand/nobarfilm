@@ -483,7 +483,7 @@ export function PlayerOverlay({
     >
       {hudFeedback && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-          <div className="flex items-center gap-3 px-4 py-2 bg-black/85 text-white rounded-lg">
+          <div className="flex items-center gap-3 px-4 py-2 bg-black/55 backdrop-blur-md text-white rounded-lg">
             {hudFeedback.type === 'volume' ? (
               hudValue === 0 ? (
                 <VolumeX className="w-4 h-4" />
@@ -517,7 +517,7 @@ export function PlayerOverlay({
             seekFeedback.side === 'rewind' ? 'left-6 sm:left-20' : 'right-6 sm:right-20'
           }`}
         >
-          <div className="flex items-center justify-center p-3 bg-black/85 text-white rounded-lg min-w-[54px] min-h-[54px]">
+          <div className="flex items-center justify-center p-3 bg-black/55 backdrop-blur-md text-white rounded-lg min-w-[54px] min-h-[54px]">
             <span className="text-sm text-white tabular-nums">
               {seekFeedback.side === 'rewind' ? `-${seekFeedback.seconds}s` : `+${seekFeedback.seconds}s`}
             </span>
@@ -537,7 +537,7 @@ export function PlayerOverlay({
               setIsLocked(false);
               closePopover();
             }}
-            className="p-3 rounded-lg bg-black/85 hover:bg-black text-white flex flex-col items-center gap-1"
+            className="p-3 rounded-lg bg-black/55 backdrop-blur-md hover:bg-black text-white flex flex-col items-center gap-1"
           >
             <Unlock className="size-6" />
             <span className="text-xs">Buka</span>
@@ -547,7 +547,7 @@ export function PlayerOverlay({
 
       {showNextBanner && (
         <div className="player-next-banner pointer-events-auto">
-          <div className="flex flex-col items-end gap-2 bg-black/85 p-3 rounded-lg">
+          <div className="flex flex-col items-end gap-2 bg-black/55 backdrop-blur-md p-3 rounded-lg">
             <span className="text-sm text-zinc-200">
               {remaining > 10 ? 'Lewati kredit?' : <>Episode selanjutnya dalam <span className="font-bold text-white">{Math.ceil(remaining)}s</span></>}
             </span>
@@ -611,10 +611,10 @@ export function PlayerOverlay({
               onClick={(e) => { e.stopPropagation(); if (delta === 0) onTogglePlay(); else onSeek(Math.max(0, Math.min(duration, currentTime + delta))); }}
               onTouchEnd={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
-              className={`pointer-events-auto flex items-center justify-center rounded-full bg-black/50 text-white active:bg-black/70 ${delta === 0 ? 'size-16' : 'size-12'}`}
+              className={`pointer-events-auto flex items-center justify-center rounded-full bg-black/35 backdrop-blur-sm text-white active:bg-black/60 ${delta === 0 ? 'size-14' : 'size-11'}`}
               aria-label={delta === 0 ? (isPlaying ? 'Jeda' : 'Putar') : delta < 0 ? 'Mundur 10 detik' : 'Maju 10 detik'}
             >
-              {delta === 0 ? (isPlaying ? <Pause className="size-8 fill-current" /> : <Play className="size-8 fill-current" />) : delta < 0 ? <RotateCcw className="size-6" /> : <RotateCw className="size-6" />}
+              {delta === 0 ? (isPlaying ? <Pause className="size-7 fill-current" /> : <Play className="size-7 fill-current" />) : delta < 0 ? <RotateCcw className="size-5" /> : <RotateCw className="size-5" />}
             </button>
           ))}
         </div>
@@ -769,7 +769,7 @@ export function PlayerOverlay({
       {/* RENDER ACTIVE POPOVERS & BACKDROP */}
       {activePopover !== null && (
         <div
-          className="absolute inset-0 z-40 pointer-events-auto bg-black/20"
+          className="absolute inset-0 z-40 pointer-events-auto"
           onClick={(e) => {
             e.stopPropagation();
             closePopover();

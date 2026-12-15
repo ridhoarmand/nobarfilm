@@ -43,7 +43,7 @@ export function PlayerProgressBar({
       onTouchEnd={(e) => e.stopPropagation()}
     >
       <span className="player-time shrink-0 text-xs text-zinc-200 tabular-nums" aria-hidden="true">{formatTime(displayedPosition)}</span>
-      <div className="relative min-w-0 flex-1 h-11 flex items-center">
+      <div className="relative min-w-0 flex-1 h-11 flex player-progress items-center">
         <div className="absolute inset-x-0 h-1.5 rounded-full bg-zinc-500 pointer-events-none overflow-hidden" aria-hidden="true">
           <div className="absolute h-full bg-zinc-300" style={{ width: `${bufferedProgress}%` }} />
           <div className="absolute h-full bg-red-600" style={{ width: `${progress}%` }} />
@@ -94,7 +94,7 @@ export function PlayerProgressBar({
             e.preventDefault();
             onSeek(Math.min(total, Math.max(0, position + (e.key === 'ArrowLeft' ? -10 : 10))));
           }}
-          className="relative z-10 w-full min-w-0 h-11 appearance-none bg-transparent cursor-pointer accent-red-600 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-500 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-red-500 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white disabled:cursor-default"
+          className="relative z-10 w-full min-w-0 h-11 player-progress appearance-none bg-transparent cursor-pointer accent-red-600 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-500 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-red-500 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white disabled:cursor-default"
         />
         {previewTime !== null && (
           <span className="absolute bottom-full left-1/2 -translate-x-1/2 pointer-events-none rounded-md bg-zinc-950 px-2 py-1 text-xs tabular-nums text-white border border-zinc-700" aria-hidden="true">
