@@ -56,7 +56,7 @@ function RankingListContent() {
 
         {/* Loading Skeletons */}
         {isLoading && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             {[...Array(18)].map((_, index) => (
               <UnifiedMediaCardSkeleton key={index} />
             ))}
@@ -83,7 +83,7 @@ function RankingListContent() {
         {/* Content Grid */}
         {!isLoading && !isError && allItems.length > 0 && (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
               {allItems.map((movie, index) => (
                 <UnifiedMediaCard
                   key={`${movie.subjectId}-${index}`}
@@ -149,7 +149,7 @@ export default function RankingListPage() {
         fallback={
           <main id="main-content" className="page-content bg-[#141414] min-h-screen">
             <div className="content-container py-10">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
                 {[...Array(18)].map((_, index) => (
                   <UnifiedMediaCardSkeleton key={index} />
                 ))}

@@ -17,12 +17,12 @@ export function ContentRowSkeleton() {
   return (
     <div className="py-4 px-4 sm:px-6 lg:px-8">
       {/* Title Skeleton */}
-      <div className="h-8 w-48 bg-zinc-800 rounded mb-4 animate-pulse"></div>
+      <div className="h-6 w-40 bg-zinc-800 rounded mb-3 animate-pulse"></div>
 
       {/* Cards Row */}
       <div className="flex gap-3 overflow-hidden">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="flex-none w-40 md:w-48 lg:w-56">
+          <div key={i} className="flex-none w-28 sm:w-36 lg:w-40">
             <MovieCardSkeleton />
           </div>
         ))}

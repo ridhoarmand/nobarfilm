@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { Search, Film, AlertCircle, TrendingUp } from 'lucide-react';
+import { Search, AlertCircle, TrendingUp } from 'lucide-react';
 import { useInfiniteMovieBoxSearch, useMovieBoxTrending } from '@/hooks/useMovieBox';
 import { UnifiedMediaCard } from '@/components/cards/UnifiedMediaCard';
 import { UnifiedMediaCardSkeleton } from '@/components/cards/UnifiedMediaCardSkeleton';
@@ -92,25 +92,13 @@ function MovieSearchContent() {
       <main id="main-content" className="page-content bg-[#141414] min-h-screen [&_button]:min-h-11 [&_button]:min-w-11">
         <div className="content-container py-6 sm:py-10">
           {/* Search Header */}
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
-                <Film className="w-6 h-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pencarian Film & Series</h1>
-                {query && (
-                  <p className="break-words text-zinc-400 text-sm mt-0.5">
-                    Hasil pencarian untuk: <span className="text-red-500 font-semibold">&quot;{query}&quot;</span>
-                  </p>
-                )}
-              </div>
-            </div>
+          <div className="mb-5">
+            <h1 className="text-xl font-bold text-white sm:text-2xl">Cari Film & Series</h1>
 
             {/* Search Bar */}
-            <form onSubmit={handleSearch} className="mt-6">
-              <label htmlFor="catalogue-search" className="mb-2 block text-sm font-semibold text-zinc-200 2xl:text-base">Judul atau kata kunci</label>
-              <div className="flex flex-col gap-3 sm:flex-row">
+            <form onSubmit={handleSearch} className="mt-3">
+              <label htmlFor="catalogue-search" className="sr-only">Judul atau kata kunci</label>
+              <div className="flex gap-2">
                 <input
                   id="catalogue-search"
                   name="q"
@@ -121,7 +109,7 @@ function MovieSearchContent() {
                   placeholder="Cari film, series, atau anime..."
                   className="min-h-12 min-w-0 w-full flex-1 px-4 py-3 bg-zinc-900 border border-zinc-700 rounded-xl text-base text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 />
-                <button type="submit" disabled={!searchInput.trim()} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                <button type="submit" disabled={!searchInput.trim()} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 px-4 py-3 bg-red-600 sm:px-6 hover:bg-red-700 text-white font-bold rounded-xl transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                   <Search className="h-5 w-5" aria-hidden="true" /> Cari
                 </button>
               </div>
@@ -155,7 +143,7 @@ function MovieSearchContent() {
 
           {/* Category Tabs */}
           {query && !isLoading && !isError && data && data.items.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-6 border-b border-zinc-800 pb-2" aria-label="Jenis tayangan">
+            <div className="flex flex-wrap gap-2 mb-4 border-b border-zinc-800 pb-2" aria-label="Jenis tayangan">
               {(['Semua', 'Film', 'Series'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -171,7 +159,7 @@ function MovieSearchContent() {
 
           {/* Loading State */}
           {query && isLoading && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
               {[...Array(12)].map((_, index) => (
                 <UnifiedMediaCardSkeleton key={index} />
               ))}
@@ -207,7 +195,7 @@ function MovieSearchContent() {
                   <div role="status" className="mb-4 text-zinc-400 text-sm font-medium">
                     Menampilkan <span className="text-white font-bold">{filteredItems.length}</span> hasil
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                  <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
                     {filteredItems.map((item, index) => (
                       <UnifiedMediaCard
                         key={`${item.subjectId}-${index}`}
@@ -263,7 +251,7 @@ function MovieSearchContent() {
                         <TrendingUp className="w-5 h-5 text-red-500" />
                         <h2 className="text-lg font-bold text-white">Trending Sekarang Untuk Anda</h2>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                      <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
                         {trendingData.subjectList.slice(0, 12).map((item, index) => (
                           <UnifiedMediaCard
                             key={`${item.subjectId}-${index}`}
@@ -305,7 +293,7 @@ function MovieSearchContent() {
                   Masukkan judul atau kata kunci di atas. Anda juga bisa mulai dari tayangan populer di bawah.
                 </p>
               </div>
-              {isLoadingTrending && <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4" aria-label="Memuat tayangan populer">{Array.from({ length: 6 }, (_, index) => <UnifiedMediaCardSkeleton key={index} />)}</div>}
+              {isLoadingTrending && <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7" aria-label="Memuat tayangan populer">{Array.from({ length: 6 }, (_, index) => <UnifiedMediaCardSkeleton key={index} />)}</div>}
 
               {/* Trending Suggestions */}
               {trendingData?.subjectList && trendingData.subjectList.length > 0 && (
@@ -314,7 +302,7 @@ function MovieSearchContent() {
                     <TrendingUp className="w-5 h-5 text-red-500" />
                     <h2 className="text-lg font-bold text-white 2xl:text-2xl">Tayangan Populer</h2>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                  <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
                     {trendingData.subjectList.slice(0, 12).map((item, index) => (
                       <UnifiedMediaCard
                         key={`${item.subjectId}-${index}`}

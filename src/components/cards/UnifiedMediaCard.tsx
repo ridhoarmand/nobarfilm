@@ -20,7 +20,7 @@ export interface UnifiedMediaCardProps {
 }
 
 export function UnifiedMediaCard({ title, cover, link, episodes = 0, topLeftBadge, topRightBadge, index = 0 }: UnifiedMediaCardProps) {
-  const BADGE_BASE = 'px-2 py-1 rounded font-semibold text-white shadow-sm leading-none flex items-center justify-center font-sans text-xs 2xl:text-sm';
+  const BADGE_BASE = 'px-1.5 py-0.5 rounded font-semibold text-white shadow-sm leading-none flex items-center justify-center font-sans text-xs 2xl:text-sm';
 
   const BADGE_FONT = {
     lineHeight: '1',
@@ -35,7 +35,7 @@ export function UnifiedMediaCard({ title, cover, link, episodes = 0, topLeftBadg
           src={cover}
           alt=""
           fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 240px"
+          sizes="(max-width: 640px) 33vw, (max-width: 1024px) 20vw, 200px"
           className="object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105"
         /> : <div className="flex h-full items-center justify-center p-4 text-center text-sm text-zinc-500">Poster belum tersedia</div>}
         {/* Gradient Overlay */}
@@ -86,15 +86,15 @@ export function UnifiedMediaCard({ title, cover, link, episodes = 0, topLeftBadg
 
         {/* Center Play Button */}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300">
-          <div className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
+          <div className="size-10 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
             <Play className="w-4 h-4 md:w-5 md:h-5 text-white fill-white ml-0.5" />
           </div>
         </div>
       </div>
 
       {/* Title */}
-      <div className="pt-2 md:pt-3 pb-1">
-        <h3 className="font-display font-semibold text-sm 2xl:text-base leading-snug line-clamp-2 min-h-10 2xl:min-h-12 text-foreground group-hover:text-primary group-focus-visible:text-primary transition-colors">{title}</h3>
+      <div className="pt-1.5 pb-1">
+        <h3 className="font-display font-semibold text-[13px] sm:text-sm 2xl:text-base leading-snug line-clamp-2 text-foreground group-hover:text-primary group-focus-visible:text-primary transition-colors">{title}</h3>
       </div>
     </Link>
   );

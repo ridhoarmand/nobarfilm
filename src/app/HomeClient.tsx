@@ -114,21 +114,20 @@ export function HomeClient() {
               </div>
             )}
 
-            <div className="relative py-8 space-y-10 sm:py-12 sm:space-y-12">
+            <div className="relative py-5 space-y-5 sm:py-8 sm:space-y-7">
 
               {continueWatchingData && continueWatchingData.length > 0 && (
                 <section className="content-container relative z-10 min-w-0" aria-labelledby="continue-heading">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 id="continue-heading" className="text-xl font-bold text-white sm:text-2xl 2xl:text-3xl">Lanjutkan Menonton</h2>
-                      <p className="mt-1 text-sm text-zinc-400 2xl:text-base">{continueWatchingData.length} tayangan · Lanjutkan dari posisi terakhir</p>
+                      <h2 id="continue-heading" className="text-lg font-bold text-white sm:text-xl 2xl:text-2xl">Lanjutkan Menonton</h2>
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => scrollContinueWatching('left')} className="hidden md:flex min-h-11 min-w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500" aria-label="Geser Lanjutkan Menonton ke kiri" aria-controls="continue-watching-row"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
                       <button type="button" onClick={() => scrollContinueWatching('right')} className="hidden md:flex min-h-11 min-w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500" aria-label="Geser Lanjutkan Menonton ke kanan" aria-controls="continue-watching-row"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
                     </div>
                   </div>
-                  <div id="continue-watching-row" ref={continueWatchingRef} data-spatial-row style={{ scrollPaddingLeft: '0.5rem' }} className="flex gap-4 overflow-x-auto p-2 pb-4 scrollbar-hide snap-x snap-mandatory">
+                  <div id="continue-watching-row" ref={continueWatchingRef} data-spatial-row style={{ scrollPaddingLeft: '0.5rem' }} className="flex gap-3 overflow-x-auto p-2 pb-3 scrollbar-hide snap-x snap-mandatory">
                     {continueWatchingData.map((item) => (
                       <ContinueWatchingCard key={item.id} item={item} onRemove={() => queryClient.invalidateQueries({ queryKey: ['continue-watching'] })} />
                     ))}
