@@ -33,7 +33,7 @@ export function Footer() {
                 <li><Link href="/search" className="inline-flex min-h-11 items-center rounded-lg text-sm transition hover:text-white">Cari film &amp; serial</Link></li>
                 <li><Link href="/favorit" className="inline-flex min-h-11 items-center rounded-lg text-sm transition hover:text-white">Favorit saya</Link></li>
                 <li>
-                  <a href="https://anime.idho.eu.org" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
+                  <a href="https://anime.idho.my.id" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
                     NobarAnime
                   </a>
                 </li>
@@ -45,12 +45,12 @@ export function Footer() {
               <h4 className="text-white font-semibold mb-2">Alat lainnya</h4>
               <ul>
                 <li>
-                  <a href="https://pdf.idho.eu.org" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
+                  <a href="https://pdf.idho.my.id" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
                     PDF Tools
                   </a>
                 </li>
                 <li>
-                  <a href="https://draw.idho.eu.org" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
+                  <a href="https://draw.idho.my.id" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg text-gray-400 hover:text-white text-sm transition">
                     Excalidraw
                   </a>
                 </li>

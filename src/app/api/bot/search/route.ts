@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       cover: item.cover?.url || item.coverHorizontalUrl || '',
       description: item.description || '',
       genre: item.genre || '',
-      watchUrl: `https://film.idho.eu.org/watch/${item.subjectId}`,
+      watchUrl: `https://film.idho.my.id/watch/${item.subjectId}`,
     }));
 
     return NextResponse.json({

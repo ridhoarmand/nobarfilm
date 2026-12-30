@@ -82,8 +82,8 @@ export async function GET(request: NextRequest) {
         season,
         episode,
         watchUrl: isSeries
-          ? `https://film.idho.eu.org/watch/${subject.subjectId}?season=${season}&episode=${episode}`
-          : `https://film.idho.eu.org/watch/${subject.subjectId}`,
+          ? `https://film.idho.my.id/watch/${subject.subjectId}?season=${season}&episode=${episode}`
+          : `https://film.idho.my.id/watch/${subject.subjectId}`,
       },
       videoDownloads,
       subtitles,
