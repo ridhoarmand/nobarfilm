@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
         typeCode: subject.subjectType,
         directors,
         cast,
-        watchUrl: `https://film.idho.eu.org/watch/${subject.subjectId}`,
+        watchUrl: `https://film.idho.my.id/watch/${subject.subjectId}`,
       },
       episodesInfo,
     });

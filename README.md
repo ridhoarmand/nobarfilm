@@ -7,7 +7,7 @@
 
 Streaming film dan serial bersubtitle Indonesia, plus nobar (watch party) bareng teman. Nyaman dipakai di HP, laptop, dan Android TV dengan remote.
 
-Demo: [film.idho.eu.org](https://film.idho.eu.org/)
+Demo: [film.idho.my.id](https://film.idho.my.id/)
 
 ## ✨ Fitur
 
